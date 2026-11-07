@@ -109,7 +109,8 @@ export class Terminal {
     return { kind: 'line', line: { text, kind } };
   }
 
-  private logoRowBudget(): number {
+  /** Rows the logo may use so the tagline, menu and prompt stay visible under it. */
+  logoRowBudget(): number {
     // menu hint + entries + prompt + blank lines + tagline must stay visible under the logo
     return this.rows - (this.site.menu.length + 1) - 1 - 3 - wrap(this.site.tagline, this.cols).length;
   }
@@ -384,7 +385,27 @@ export class Terminal {
     this.cols = cols;
     this.rows = rows;
     this.input = this.input.slice(0, this.maxInput);
+    this.relayoutLogo();
     this.changed();
+  }
+
+  /** Block art can't be wrapped: re-render it for the new grid wherever it sits (output or queue). */
+  private relayoutLogo(): void {
+    if (this.partial?.line.kind === 'logo') {
+      this.queue.unshift({ kind: 'line', line: this.partial.line });
+      this.partial = null;
+    }
+    const isLogo = (l: TermLine) => l.kind === 'logo';
+    const outAt = this.out.findIndex(isLogo);
+    const queueAt = this.queue.findIndex((i) => i.kind === 'line' && isLogo(i.line));
+    if (outAt < 0 && queueAt < 0) return;
+    const fresh = renderLogo(this.site.name, this.cols, Math.max(3, this.logoRowBudget())).map(
+      (text): TermLine => ({ text, kind: 'logo' }),
+    );
+    this.out = this.out.filter((l) => !isLogo(l));
+    this.queue = this.queue.filter((i) => !(i.kind === 'line' && isLogo(i.line)));
+    if (outAt >= 0) this.out.splice(outAt, 0, ...fresh);
+    else this.queue.splice(queueAt, 0, ...fresh.map((line): QueueItem => ({ kind: 'line', line })));
   }
 
   // ── view ───────────────────────────────────────────────

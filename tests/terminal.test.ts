@@ -302,3 +302,26 @@ describe('Terminal while a reply prints', () => {
     expect(t.menuRowOf(0)).not.toBeNull();
   });
 });
+
+describe('Terminal logo on resize', () => {
+  it('re-renders the logo for the new grid instead of wrapping it', async () => {
+    const { renderLogo } = await import('../src/screen/asciiLogo');
+    const { t } = booted(64, 22);
+    t.resize(40, 18);
+    const logo = t.view().filter((l) => l.kind === 'logo').map((l) => l.text);
+    const expected = renderLogo(site.name, 40, t.logoRowBudget());
+    expect(logo).toEqual(expected.slice(-logo.length));
+    expect(logo.length).toBe(expected.length);
+  });
+
+  it('re-renders a logo that is still queued during boot', async () => {
+    const { renderLogo } = await import('../src/screen/asciiLogo');
+    const { t } = make(64, 22);
+    t.boot();
+    t.tick(50);
+    t.resize(40, 18);
+    t.finishTyping();
+    const logo = t.view().filter((l) => l.kind === 'logo').map((l) => l.text);
+    expect(logo).toEqual(renderLogo(site.name, 40, t.logoRowBudget()));
+  });
+});
