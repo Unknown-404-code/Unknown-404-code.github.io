@@ -4,7 +4,9 @@ import { detectQuality, readDeviceInfo } from './config/quality';
 import { createRenderer } from './core/renderer';
 import { createLoop } from './core/loop';
 import { createComposer } from './core/composer';
-import { createRoom } from './world/room';
+import { createRoom, ROOM } from './world/room';
+import { createBulb } from './world/bulb';
+import { createDust } from './world/dust';
 
 const q = detectQuality(readDeviceInfo());
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -19,14 +21,16 @@ camera.lookAt(0, 0.9, -1.6);
 const room = createRoom(q);
 scene.add(room.object3D);
 
-// TEMP (Task 4): light so the room can be checked; replaced by the bulb in Task 5.
-const temp = new THREE.PointLight('#ffb36b', 25, 6, 2);
-temp.position.set(0, 1.65, -1.55);
-temp.castShadow = q.shadows;
-scene.add(temp, new THREE.AmbientLight('#ffffff', 0.02));
+const bulb = createBulb(q, { ceilingY: ROOM.height, hangY: 1.7, x: 0, z: room.deskCenter.z + 0.3, floorY: room.deskTopY });
+scene.add(bulb.object3D, new THREE.AmbientLight('#ffffff', 0.02));
+const dust = createDust(q, bulb.cone);
+scene.add(dust.object3D);
+bulb.setLevel(1);
+dust.setLevel(1);
 
 const post = createComposer(renderer, scene, camera, q);
 const loop = createLoop(renderer);
+loop.add((dt, t) => dust.update?.(dt, t));
 loop.setRender(() => post.composer.render());
 onResize((w, h) => {
   camera.aspect = w / h;
@@ -34,4 +38,4 @@ onResize((w, h) => {
   post.setSize(w, h);
 });
 
-Object.assign(window, { __debug: { renderer, scene, camera, post } });
+Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust } });
