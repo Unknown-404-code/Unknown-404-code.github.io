@@ -1,0 +1,91 @@
+@font-face {
+  font-family: 'VGA';
+  src: url('/fonts/Web437_IBM_VGA_9x16.woff') format('woff');
+  font-display: swap;
+}
+
+:root {
+  --phosphor: #8cff5a;
+  --phosphor-bright: #d4ffb8;
+  --phosphor-dim: #3c9b3a;
+  --tube: #030a04;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tube);
+  color: var(--phosphor);
+  font-family: 'VGA', ui-monospace, Consolas, monospace;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+#app {
+  max-width: 68ch;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: normal;
+  color: var(--phosphor-bright);
+}
+
+h2 {
+  margin: 2.2em 0 0.4em;
+  font-size: 1.15rem;
+  font-weight: normal;
+  color: var(--phosphor-bright);
+}
+
+h2::before {
+  content: 'C:\\> ';
+  color: var(--phosphor-dim);
+}
+
+.tagline {
+  margin: 0.3em 0 0;
+}
+
+.switch {
+  margin: 1.5em 0 0;
+}
+
+p,
+li {
+  margin: 0.3em 0;
+}
+
+ul {
+  padding-left: 1.2em;
+}
+
+a {
+  color: var(--phosphor);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--phosphor-bright);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--phosphor-bright);
+  outline-offset: 2px;
+}
+
+footer {
+  margin-top: 3em;
+  color: var(--phosphor-dim);
+  font-size: 0.9rem;
+}
+
+footer h2::before {
+  content: '';
+}
