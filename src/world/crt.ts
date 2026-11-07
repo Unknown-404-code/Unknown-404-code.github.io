@@ -1,0 +1,106 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Quality } from '../config/quality';
+import type { Room } from './room';
+import { planarUVs } from './screenUV';
+import { disposeTree, type World } from './types';
+
+export const MODEL_URL = '/models/crt.glb';
+const MONITOR_WIDTH = 0.38;
+
+/** Screen UV axes in the glass mesh's local space (depth is local X). Verified visually in Task 8. */
+export const SCREEN_UV = { uAxis: 1 as const, vAxis: 2 as const, flipU: false, flipV: false };
+
+export interface ScreenInfo {
+  center: THREE.Vector3;
+  normal: THREE.Vector3;
+  width: number;
+  height: number;
+  aspect: number;
+}
+
+export interface Crt extends World {
+  screen: THREE.Mesh;
+  screenInfo: ScreenInfo;
+}
+
+function findByMaterial(root: THREE.Object3D, name: string): THREE.Mesh | undefined {
+  let found: THREE.Mesh | undefined;
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!found && m.isMesh && !Array.isArray(m.material) && m.material.name === name) found = m;
+  });
+  return found;
+}
+
+export async function loadCrt(
+  manager: THREE.LoadingManager,
+  q: Quality,
+  room: Room,
+  onBytes?: (fraction: number) => void,
+): Promise<Crt> {
+  const gltf = await new GLTFLoader(manager).loadAsync(MODEL_URL, (e) => {
+    if (e.lengthComputable && e.total > 0) onBytes?.(e.loaded / e.total);
+  });
+  const model = gltf.scene;
+  const pivot = new THREE.Group();
+  pivot.name = 'crt';
+  pivot.add(model);
+
+  const screen = findByMaterial(model, 'Monitor_Glass');
+  const shell = findByMaterial(model, 'Monitor_Cream');
+  if (!screen || !shell) throw new Error('CRT model is missing its screen or monitor mesh');
+
+  // 1. Turn the model so the screen faces +Z (into the room, toward the viewer).
+  pivot.updateMatrixWorld(true);
+  const shellCenter = new THREE.Box3().setFromObject(shell).getCenter(new THREE.Vector3());
+  const screenCenter = new THREE.Box3().setFromObject(screen).getCenter(new THREE.Vector3());
+  const facing = screenCenter.sub(shellCenter).setY(0).normalize();
+  model.rotation.y = Math.atan2(facing.x, facing.z) * -1;
+  model.updateMatrixWorld(true);
+
+  // 2. Scale so the monitor is MONITOR_WIDTH wide.
+  const shellSize = new THREE.Box3().setFromObject(shell).getSize(new THREE.Vector3());
+  pivot.scale.setScalar(MONITOR_WIDTH / shellSize.x);
+  pivot.updateMatrixWorld(true);
+
+  // 3. Stand it on the desk, monitor centred on x = 0, pushed toward the wall.
+  const all = new THREE.Box3().setFromObject(pivot);
+  const shellBox = new THREE.Box3().setFromObject(shell);
+  const shellMid = shellBox.getCenter(new THREE.Vector3());
+  pivot.position.set(-shellMid.x, room.deskTopY - all.min.y, room.deskCenter.z - shellMid.z + 0.02);
+  pivot.updateMatrixWorld(true);
+
+  model.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = q.shadows && m !== screen;
+    m.receiveShadow = q.shadows;
+  });
+
+  // 4. Fresh planar UVs on the glass so a canvas maps onto it 1:1.
+  const geo = screen.geometry;
+  const uv = planarUVs(geo.attributes.position.array, SCREEN_UV.uAxis, SCREEN_UV.vAxis, SCREEN_UV.flipU, SCREEN_UV.flipV);
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  screen.material = new THREE.MeshBasicMaterial({ color: '#030a04' });
+
+  // 5. Screen frame in world space for camera framing.
+  const sBox = new THREE.Box3().setFromObject(screen);
+  const sSize = sBox.getSize(new THREE.Vector3());
+  const screenInfo: ScreenInfo = {
+    center: sBox.getCenter(new THREE.Vector3()),
+    normal: new THREE.Vector3(0, 0, 1),
+    width: sSize.x,
+    height: sSize.y,
+    aspect: sSize.x / sSize.y,
+  };
+
+  if (!q.shadows) {
+    const b = new THREE.Box3().setFromObject(pivot);
+    const c = b.getCenter(new THREE.Vector3());
+    const s = b.getSize(new THREE.Vector3());
+    room.addBlob(c.x, c.z, s.x * 1.4, s.z * 1.3);
+  }
+
+  return { object3D: pivot, screen, screenInfo, dispose: () => disposeTree(pivot) };
+}

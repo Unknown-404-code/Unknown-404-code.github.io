@@ -3,7 +3,7 @@ import type { Quality } from '../config/quality';
 import { disposeTree, type World } from './types';
 
 /** Candela at level 1. Tuned in the browser against the dark-room mood. */
-export const MAX_CD = 12;
+export const MAX_CD = 5;
 const BULB_EMISSIVE = 14;
 const WARM = new THREE.Color('#ffb36b');
 

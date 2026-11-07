@@ -40,6 +40,10 @@ body {
   touch-action: manipulation;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
@@ -58,4 +62,69 @@ body {
 
 .noscript a {
   color: var(--phosphor-bright);
+}
+
+/* Loader: a thin warm filament that fills, plus a dim percentage. */
+.loader {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: var(--ink);
+  z-index: 20;
+  transition: opacity 0.35s ease;
+}
+.loader.is-done {
+  opacity: 0;
+}
+.loader__filament {
+  width: min(220px, 56vw);
+  height: 1px;
+  background: #1a120b;
+  overflow: hidden;
+}
+.loader__glow {
+  height: 100%;
+  background: var(--filament);
+  box-shadow: 0 0 6px 1px rgba(255, 179, 107, 0.7);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+.loader__pct {
+  margin: 0;
+  font-size: 16px;
+  color: #6b4a2e;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fallback: the terminal's own voice when the room can't run. */
+.fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  padding: max(24px, 8vh) 16px;
+  background: var(--tube);
+  color: var(--phosphor);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.fallback__line {
+  margin: 0 0 8px;
+  color: var(--phosphor-bright);
+  text-shadow: 0 0 6px rgba(140, 255, 90, 0.5);
+}
+.fallback__detail {
+  margin: 0 0 24px;
+  color: var(--phosphor-dim);
+}
+.fallback__link {
+  color: var(--phosphor);
+}
+.fallback__link:focus-visible {
+  outline: 2px solid var(--phosphor-bright);
+  outline-offset: 3px;
 }
