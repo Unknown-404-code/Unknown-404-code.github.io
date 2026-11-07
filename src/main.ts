@@ -1,6 +1,7 @@
 import './styles/main.css';
 import * as THREE from 'three';
-import { detectQuality, readDeviceInfo } from './config/quality';
+import { chooseGrid, detectQuality, readDeviceInfo } from './config/quality';
+import { site } from './config/site';
 import { createRenderer } from './core/renderer';
 import { createLoop } from './core/loop';
 import { createComposer } from './core/composer';
@@ -10,6 +11,10 @@ import { createDust } from './world/dust';
 import { loadCrt } from './world/crt';
 import { createLoader } from './ui/loader';
 import { showFallback } from './ui/fallback';
+import { Terminal } from './screen/terminal';
+import { createTerminalCanvas } from './screen/terminalCanvas';
+import { createCrtMaterial } from './screen/crtMaterial';
+import { computeTerminalPose } from './camera/framing';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -61,22 +66,55 @@ async function boot() {
   await fontReady;
   loader.progress(0.92);
 
+  // Terminal on the CRT glass.
+  const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect);
+  const terminal = new Terminal({ ...grid, site, onEffect: (e) => console.info('terminal effect', e) });
+  const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect);
+  const crtMat = createCrtMaterial(termCanvas.texture, q, grid.rows);
+  crt.screen.material = crtMat;
+  const screenGlow = new THREE.PointLight('#8cff5a', 0.06, 1.2, 2);
+  screenGlow.position.copy(crt.screenInfo.center).addScaledVector(crt.screenInfo.normal, 0.25);
+  scene.add(screenGlow);
+  terminal.boot();
+  terminal.finishTyping();
+  termCanvas.draw(terminal);
+
+  // TEMP (Task 8): frame the terminal until the director exists (Task 10).
+  const frame = () => {
+    const pose = computeTerminalPose(crt.screenInfo, camera.aspect, camera.fov);
+    camera.position.set(pose.position.x, pose.position.y, pose.position.z);
+    camera.lookAt(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
+  };
+  frame();
+
   const post = createComposer(renderer, scene, camera, q);
   bulb.setLevel(1);
   dust.setLevel(1);
+  crtMat.uniforms.uReflection.value = 1;
   await renderer.compileAsync(scene, camera);
 
   const loop = createLoop(renderer);
-  loop.add((dt, t) => dust.update?.(dt, t));
+  let drawn = { version: -1, cursor: true };
+  loop.add((dt, t) => {
+    dust.update?.(dt, t);
+    terminal.tick(dt * 1000);
+    if (terminal.version !== drawn.version || terminal.cursorOn !== drawn.cursor) {
+      termCanvas.draw(terminal);
+      drawn = { version: terminal.version, cursor: terminal.cursorOn };
+    }
+    crtMat.uniforms.uTime.value = t;
+  });
   loop.setRender(() => post.composer.render());
   onResize((w, h) => {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     post.setSize(w, h);
+    terminal.resize(...(Object.values(chooseGrid(w, h, crt.screenInfo.aspect)) as [number, number]));
+    frame();
   });
   await loader.done();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt } });
+  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, crtMat, screenGlow, termCanvas } });
 }
 
 boot();

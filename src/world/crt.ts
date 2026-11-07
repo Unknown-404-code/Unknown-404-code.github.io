@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Quality } from '../config/quality';
 import type { Room } from './room';
-import { planarUVs } from './screenUV';
+import { flatPositions, planarUVs } from './screenUV';
 import { disposeTree, type World } from './types';
 
 export const MODEL_URL = '/models/crt.glb';
 const MONITOR_WIDTH = 0.38;
 
 /** Screen UV axes in the glass mesh's local space (depth is local X). Verified visually in Task 8. */
-export const SCREEN_UV = { uAxis: 1 as const, vAxis: 2 as const, flipU: false, flipV: false };
+export const SCREEN_UV = { uAxis: 1 as const, vAxis: 2 as const, flipU: true, flipV: true };
 
 export interface ScreenInfo {
   center: THREE.Vector3;
@@ -80,19 +80,23 @@ export async function loadCrt(
 
   // 4. Fresh planar UVs on the glass so a canvas maps onto it 1:1.
   const geo = screen.geometry;
-  const uv = planarUVs(geo.attributes.position.array, SCREEN_UV.uAxis, SCREEN_UV.vAxis, SCREEN_UV.flipU, SCREEN_UV.flipV);
+  const uv = planarUVs(flatPositions(geo.attributes.position), SCREEN_UV.uAxis, SCREEN_UV.vAxis, SCREEN_UV.flipU, SCREEN_UV.flipV);
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   screen.material = new THREE.MeshBasicMaterial({ color: '#030a04' });
 
   // 5. Screen frame in world space for camera framing.
+  // Aspect comes from the glass's own UV axes, so the canvas matches the UV mapping exactly.
+  geo.computeBoundingBox();
+  const local = geo.boundingBox!.getSize(new THREE.Vector3()).toArray();
+  const aspect = local[SCREEN_UV.uAxis] / local[SCREEN_UV.vAxis];
   const sBox = new THREE.Box3().setFromObject(screen);
-  const sSize = sBox.getSize(new THREE.Vector3());
+  const width = sBox.getSize(new THREE.Vector3()).x;
   const screenInfo: ScreenInfo = {
     center: sBox.getCenter(new THREE.Vector3()),
     normal: new THREE.Vector3(0, 0, 1),
-    width: sSize.x,
-    height: sSize.y,
-    aspect: sSize.x / sSize.y,
+    width,
+    height: width / aspect,
+    aspect,
   };
 
   if (!q.shadows) {

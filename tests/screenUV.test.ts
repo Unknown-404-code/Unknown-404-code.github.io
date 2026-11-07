@@ -26,3 +26,18 @@ describe('planarUVs', () => {
     expect(uv.every((n) => Number.isFinite(n))).toBe(true);
   });
 });
+
+describe('flatPositions', () => {
+  it('reads interleaved attributes through getX/getY/getZ', async () => {
+    const { flatPositions } = await import('../src/world/screenUV');
+    // stride 6: x y z nx ny nz
+    const data = [1, 2, 3, 9, 9, 9, 4, 5, 6, 9, 9, 9];
+    const attr = {
+      count: 2,
+      getX: (i: number) => data[i * 6],
+      getY: (i: number) => data[i * 6 + 1],
+      getZ: (i: number) => data[i * 6 + 2],
+    };
+    expect(Array.from(flatPositions(attr))).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});

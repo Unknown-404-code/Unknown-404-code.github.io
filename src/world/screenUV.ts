@@ -32,3 +32,19 @@ export function planarUVs(
   }
   return out;
 }
+
+/** Copies an attribute's xyz into a tightly packed array (handles interleaved glTF buffers). */
+export function flatPositions(attr: {
+  count: number;
+  getX(i: number): number;
+  getY(i: number): number;
+  getZ(i: number): number;
+}): Float32Array {
+  const out = new Float32Array(attr.count * 3);
+  for (let i = 0; i < attr.count; i++) {
+    out[i * 3] = attr.getX(i);
+    out[i * 3 + 1] = attr.getY(i);
+    out[i * 3 + 2] = attr.getZ(i);
+  }
+  return out;
+}
