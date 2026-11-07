@@ -1,0 +1,272 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Terminal, type TerminalEffect } from '../src/screen/terminal';
+import type { SiteContent } from '../src/config/site';
+
+const site: SiteContent = {
+  name: 'JANE DOE',
+  tagline: 'Builds things in the dark',
+  prompt: 'C:\\>',
+  menu: [
+    { id: 'projects', label: 'projects', comingSoon: 'projects: coming soon.' },
+    { id: 'certifications', label: 'certifications', comingSoon: 'certifications: coming soon.' },
+    { id: 'about', label: 'about', comingSoon: 'about: coming soon.' },
+    { id: 'contact', label: 'contact', station: 'phone', comingSoon: 'contact: coming soon.' },
+  ],
+  help: { help: 'List commands', about: 'Who I am', clear: 'Clear the screen' },
+  whoami: 'guest',
+  contactLinks: [],
+  credits: [{ title: 'Retro CRT Computer', author: 'MadeByYeshe', license: 'CC BY 4.0' }],
+  classicUrl: '/classic.html',
+};
+
+function make(cols = 64, rows = 22) {
+  const onEffect = vi.fn<(e: TerminalEffect) => void>();
+  const t = new Terminal({ cols, rows, site, onEffect, now: () => new Date(2026, 10, 7) });
+  return { t, onEffect };
+}
+
+function booted(cols = 64, rows = 22) {
+  const m = make(cols, rows);
+  m.t.boot();
+  m.t.finishTyping();
+  return m;
+}
+
+const texts = (t: Terminal) => t.view().map((l) => l.text);
+const typeLine = (t: Terminal, s: string) => {
+  for (const ch of s) t.typeChar(ch);
+};
+
+describe('Terminal', () => {
+  it('boot ends with prompt and menu', () => {
+    const { t } = booted();
+    const v = texts(t);
+    expect(v[v.length - 1].startsWith('C:\\>')).toBe(true);
+    for (const m of site.menu) expect(v.some((l) => l.includes(m.label))).toBe(true);
+    expect(t.menuIndex).toBe(0);
+    expect(t.busy).toBe(false);
+  });
+
+  it('boot shows the logo and tagline on the home screen', () => {
+    const { t } = booted();
+    const v = t.view();
+    expect(v.some((l) => l.kind === 'logo')).toBe(true);
+    expect(v.some((l) => l.text.includes('Builds things in the dark'))).toBe(true);
+  });
+
+  it('view never exceeds rows or cols', () => {
+    for (const [c, r] of [[64, 22], [40, 18]]) {
+      const { t } = booted(c, r);
+      expect(t.view().length).toBeLessThanOrEqual(r);
+      for (const l of t.view()) expect(l.text.length).toBeLessThanOrEqual(c);
+    }
+  });
+
+  it('tick releases boot output over time', () => {
+    const { t } = make();
+    t.boot();
+    expect(t.busy).toBe(true);
+    for (let i = 0; i < 400 && t.busy; i++) t.tick(16);
+    expect(t.busy).toBe(false);
+    expect(texts(t).at(-1)?.startsWith('C:\\>')).toBe(true);
+  });
+
+  it('ignores typing while busy', () => {
+    const { t } = make();
+    t.boot();
+    t.typeChar('x');
+    expect(t.input).toBe('');
+  });
+
+  it('finishTyping twice is harmless', () => {
+    const { t } = booted();
+    const before = texts(t);
+    t.finishTyping();
+    expect(texts(t)).toEqual(before);
+  });
+
+  it('unknown command', () => {
+    const { t } = booted();
+    t.run('foo');
+    t.finishTyping();
+    expect(texts(t)).toContain('Bad command or file name');
+  });
+
+  it('commands are trimmed and case-insensitive', () => {
+    const { t } = booted();
+    t.run('  ABOUT ');
+    t.finishTyping();
+    expect(texts(t)).toContain('about: coming soon.');
+  });
+
+  it('echoes the command after the prompt', () => {
+    const { t } = booted();
+    t.run('about');
+    t.finishTyping();
+    expect(texts(t)).toContain('C:\\>about');
+  });
+
+  it('section without station emits no goto', () => {
+    const { t, onEffect } = booted();
+    t.run('about');
+    expect(onEffect).not.toHaveBeenCalled();
+  });
+
+  it('section with station emits goto', () => {
+    const { t, onEffect } = booted();
+    t.run('contact');
+    expect(onEffect).toHaveBeenCalledWith({ type: 'goto', station: 'phone' });
+  });
+
+  it('credits emits credits effect', () => {
+    const { t, onEffect } = booted();
+    t.run('credits');
+    t.finishTyping();
+    expect(onEffect).toHaveBeenCalledWith({ type: 'credits' });
+    expect(texts(t).some((l) => l.includes('MadeByYeshe'))).toBe(true);
+  });
+
+  it('classic emits classic effect', () => {
+    const { t, onEffect } = booted();
+    t.run('classic');
+    expect(onEffect).toHaveBeenCalledWith({ type: 'classic' });
+  });
+
+  it('date prints a DOS style date', () => {
+    const { t } = booted();
+    t.run('date');
+    t.finishTyping();
+    expect(texts(t)).toContain('Current date is Sat 11-07-2026');
+  });
+
+  it('clear empties output but keeps prompt and menu', () => {
+    const { t } = booted();
+    t.run('clear');
+    t.finishTyping();
+    const v = texts(t);
+    expect(v.some((l) => l.includes('Builds things'))).toBe(false);
+    expect(v.at(-1)?.startsWith('C:\\>')).toBe(true);
+    expect(v.some((l) => l.includes('projects'))).toBe(true);
+  });
+
+  it('submit runs typed input and clears it', () => {
+    const { t } = booted();
+    typeLine(t, 'about');
+    t.submit();
+    t.finishTyping();
+    expect(t.input).toBe('');
+    expect(texts(t)).toContain('about: coming soon.');
+  });
+
+  it('history up/down recalls commands', () => {
+    const { t } = booted();
+    for (const c of ['about', 'date']) {
+      typeLine(t, c);
+      t.submit();
+      t.finishTyping();
+    }
+    t.historyUp();
+    expect(t.input).toBe('date');
+    t.historyUp();
+    expect(t.input).toBe('about');
+    t.historyDown();
+    expect(t.input).toBe('date');
+    t.historyDown();
+    expect(t.input).toBe('');
+  });
+
+  it('arrow keys move menu when input empty and Enter runs it', () => {
+    const { t } = booted();
+    t.arrow(1);
+    t.arrow(1);
+    expect(t.menuIndex).toBe(2);
+    t.submit();
+    t.finishTyping();
+    expect(texts(t)).toContain('about: coming soon.');
+  });
+
+  it('arrow keys browse history once typing has started', () => {
+    const { t } = booted();
+    typeLine(t, 'about');
+    t.submit();
+    t.finishTyping();
+    const menuBefore = t.menuIndex;
+    t.typeChar('d');
+    t.arrow(-1);
+    expect(t.input).toBe('about');
+    expect(t.menuIndex).toBe(menuBefore);
+  });
+
+  it('menu wraps around', () => {
+    const { t } = booted();
+    t.moveMenu(-1);
+    expect(t.menuIndex).toBe(site.menu.length - 1);
+  });
+
+  it('caps input length', () => {
+    const { t } = booted();
+    typeLine(t, 'x'.repeat(200));
+    expect(site.prompt.length + t.input.length).toBeLessThanOrEqual(64 - 1);
+  });
+
+  it('ignores control characters in typed input', () => {
+    const { t } = booted();
+    t.typeChar('\n');
+    t.typeChar('\u0007');
+    expect(t.input).toBe('');
+  });
+
+  it('wraps long output', () => {
+    const { t } = booted();
+    t.print('y'.repeat(150));
+    const ys = texts(t).filter((l) => l.startsWith('y'));
+    expect(ys.length).toBe(3);
+    for (const l of ys) expect(l.length).toBeLessThanOrEqual(64);
+  });
+
+  it('resize rewraps and keeps history', () => {
+    const { t } = booted();
+    for (const c of ['about', 'projects', 'date']) {
+      typeLine(t, c);
+      t.submit();
+      t.finishTyping();
+    }
+    t.resize(40, 18);
+    const v = texts(t);
+    expect(v).toContain('Current date is Sat 11-07-2026');
+    for (const l of v) expect(l.length).toBeLessThanOrEqual(40);
+    t.historyUp();
+    expect(t.input).toBe('date');
+  });
+
+  it('menuAtRow inverts menuRowOf', () => {
+    const { t } = booted();
+    for (let i = 0; i < site.menu.length; i++) {
+      const row = t.menuRowOf(i);
+      expect(row).not.toBeNull();
+      expect(t.menuAtRow(row!)).toBe(i);
+    }
+    expect(t.menuAtRow(0)).toBeNull();
+  });
+
+  it('selected menu row is marked select', () => {
+    const { t } = booted();
+    t.moveMenu(1);
+    const row = t.menuRowOf(1)!;
+    expect(t.view()[row].kind).toBe('select');
+  });
+
+  it('version increments on change', () => {
+    const { t } = booted();
+    const v0 = t.version;
+    t.typeChar('a');
+    expect(t.version).toBeGreaterThan(v0);
+  });
+
+  it('cursor blinks with tick', () => {
+    const { t } = booted();
+    const c0 = t.cursorOn;
+    t.tick(600);
+    expect(t.cursorOn).toBe(!c0);
+  });
+});
