@@ -270,3 +270,35 @@ describe('Terminal', () => {
     expect(t.cursorOn).toBe(!c0);
   });
 });
+
+describe('Terminal onLine', () => {
+  it('reports each committed output line once', () => {
+    const lines: string[] = [];
+    const t = new Terminal({ cols: 64, rows: 22, site, onEffect: () => {}, onLine: (l) => lines.push(l.text) });
+    t.boot();
+    t.finishTyping();
+    t.run('about');
+    for (let i = 0; i < 100 && t.busy; i++) t.tick(16);
+    expect(lines).toContain(site.prompt + 'about');
+    expect(lines.filter((l) => l === 'about: coming soon.').length).toBe(1);
+    expect(lines.some((l) => l.startsWith('Memory test: 640K OK'))).toBe(true);
+  });
+});
+
+describe('Terminal while a reply prints', () => {
+  it('accepts typing while a reply is printing', () => {
+    const { t } = booted();
+    t.run('help');
+    expect(t.busy).toBe(true);
+    t.typeChar('a');
+    expect(t.input).toBe('a');
+  });
+
+  it('keeps the menu and prompt on screen while a reply prints', () => {
+    const { t } = booted();
+    t.run('help');
+    expect(t.busy).toBe(true);
+    expect(texts(t).at(-1)?.startsWith(site.prompt)).toBe(true);
+    expect(t.menuRowOf(0)).not.toBeNull();
+  });
+});

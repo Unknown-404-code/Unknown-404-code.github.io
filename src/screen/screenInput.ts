@@ -1,0 +1,131 @@
+import * as THREE from 'three';
+import type { Terminal } from './terminal';
+import { uvToCell } from './screenMapping';
+import type { SiteContent } from '../config/site';
+
+export interface ScreenInputOptions {
+  terminal: Terminal;
+  site: SiteContent;
+  canvas: HTMLCanvasElement;
+  camera: THREE.Camera;
+  screen: THREE.Mesh;
+  /** Input is only live while the camera is at the terminal. */
+  enabled: () => boolean;
+}
+
+export interface ScreenInput {
+  focus(): void;
+  dispose(): void;
+}
+
+/**
+ * Keyboard through a hidden <input> (so phones get their keyboard and IME), pointer through a
+ * raycast onto the glass mapped to a terminal row.
+ */
+export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
+  const { terminal, canvas, camera, screen } = o;
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'term-input';
+  input.setAttribute('aria-label', 'Terminal command. Type help for a list of commands.');
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('autocapitalize', 'off');
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('enterkeyhint', 'go');
+  document.body.appendChild(input);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!o.enabled()) return;
+    switch (e.key) {
+      case 'Enter':
+        terminal.submit();
+        break;
+      case 'Backspace':
+        terminal.backspace();
+        break;
+      case 'ArrowUp':
+        terminal.arrow(-1);
+        break;
+      case 'ArrowDown':
+        terminal.arrow(1);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  };
+
+  // Printable text arrives through `input` (works with mobile keyboards and IME); the field stays empty.
+  const onInput = () => {
+    if (o.enabled() && input.value) terminal.typeChar(input.value);
+    input.value = '';
+  };
+
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hits: THREE.Intersection[] = [];
+
+  /** Terminal row under the pointer, or null. */
+  function rowAt(e: PointerEvent): number | null {
+    const rect = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    hits.length = 0;
+    screen.raycast(raycaster, hits);
+    const uv = hits[0]?.uv;
+    if (!uv) return null;
+    const cell = uvToCell(uv.x, uv.y, terminal.cols, terminal.rows);
+    if (!cell) return null;
+    // view() may be shorter than rows: it is drawn from the top.
+    return cell.row < terminal.view().length ? cell.row : null;
+  }
+
+  const onMove = (e: PointerEvent) => {
+    if (!o.enabled() || e.pointerType === 'touch') return;
+    const row = rowAt(e);
+    const item = row === null ? null : terminal.menuAtRow(row);
+    if (item !== null) terminal.selectMenu(item);
+    canvas.style.cursor = item !== null ? 'pointer' : row !== null && terminal.isPromptRow(row) ? 'text' : '';
+  };
+
+  let downAt: { x: number; y: number } | null = null;
+  const onDown = (e: PointerEvent) => {
+    downAt = { x: e.clientX, y: e.clientY };
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!o.enabled() || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 10) return;
+    downAt = null;
+    const row = rowAt(e);
+    if (row === null) return;
+    const item = terminal.menuAtRow(row);
+    if (item !== null) {
+      terminal.selectMenu(item);
+      terminal.run(o.site.menu[item].id);
+    } else if (terminal.isPromptRow(row)) {
+      input.focus(); // opens the phone keyboard only when the prompt is tapped
+      return;
+    }
+    if (e.pointerType !== 'touch') input.focus({ preventScroll: true });
+  };
+
+  input.addEventListener('keydown', onKeyDown);
+  input.addEventListener('input', onInput);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointerup', onUp);
+
+  return {
+    focus() {
+      // Don't summon the on-screen keyboard uninvited on touch devices.
+      if (!matchMedia('(pointer: coarse)').matches) input.focus({ preventScroll: true });
+    },
+    dispose() {
+      input.remove();
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUp);
+    },
+  };
+}

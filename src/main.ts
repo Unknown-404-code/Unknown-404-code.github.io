@@ -15,6 +15,8 @@ import { Terminal } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
 import { computeTerminalPose } from './camera/framing';
+import { attachScreenInput } from './screen/screenInput';
+import { createA11yMirror } from './ui/a11yMirror';
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -68,7 +70,13 @@ async function boot() {
 
   // Terminal on the CRT glass.
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect);
-  const terminal = new Terminal({ ...grid, site, onEffect: (e) => console.info('terminal effect', e) });
+  const mirror = createA11yMirror($('#a11y'), site, (id) => terminal.run(id));
+  const terminal: Terminal = new Terminal({
+    ...grid,
+    site,
+    onEffect: (e) => console.info('terminal effect', e),
+    onLine: (l) => mirror.line(l),
+  });
   const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect);
   const crtMat = createCrtMaterial(termCanvas.texture, q, grid.rows);
   crt.screen.material = crtMat;
@@ -78,6 +86,14 @@ async function boot() {
   terminal.boot();
   terminal.finishTyping();
   termCanvas.draw(terminal);
+  const screenInput = attachScreenInput({
+    terminal,
+    site,
+    canvas: renderer.domElement,
+    camera,
+    screen: crt.screen,
+    enabled: () => true, // TEMP (Task 9): the director gates this in Task 10
+  });
 
   // TEMP (Task 8): frame the terminal until the director exists (Task 10).
   const frame = () => {
@@ -113,6 +129,7 @@ async function boot() {
     frame();
   });
   await loader.done();
+  screenInput.focus();
 
   Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, crtMat, screenGlow, termCanvas } });
 }

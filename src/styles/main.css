@@ -128,3 +128,18 @@ body {
   outline: 2px solid var(--phosphor-bright);
   outline-offset: 3px;
 }
+
+/* Hidden field that carries keyboard (and phone keyboard) input to the terminal. */
+.term-input {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px; /* stops iOS zooming on focus */
+  pointer-events: none;
+  caret-color: transparent;
+}

@@ -18,6 +18,8 @@ export interface TerminalOptions {
   rows: number;
   site: SiteContent;
   onEffect: (e: TerminalEffect) => void;
+  /** Called once per line committed to the output (for the screen-reader mirror). */
+  onLine?: (line: TermLine) => void;
   now?: () => Date;
 }
 
@@ -60,6 +62,7 @@ export class Terminal {
   private readonly site: SiteContent;
   private readonly onEffect: (e: TerminalEffect) => void;
   private readonly now: () => Date;
+  private readonly onLine?: (line: TermLine) => void;
   private out: TermLine[] = [];
   private queue: QueueItem[] = [];
   /** Line currently being typed out (not yet in `out`). */
@@ -79,13 +82,19 @@ export class Terminal {
     this.site = o.site;
     this.onEffect = o.onEffect;
     this.now = o.now ?? (() => new Date());
+    this.onLine = o.onLine;
+  }
+
+  private commit(line: TermLine): void {
+    this.out.push(line);
+    this.onLine?.(line);
   }
 
   // ── output ─────────────────────────────────────────────
 
   /** Appends a line immediately (wrapping happens in view()). */
   print(text: string, kind: LineKind = 'text'): void {
-    this.out.push({ text, kind });
+    this.commit({ text, kind });
     this.out = this.out.slice(-400);
     this.changed();
   }
@@ -162,7 +171,10 @@ export class Terminal {
         kind: 'dim',
       };
       this.changed();
-      if (done) this.count = null;
+      if (done) {
+        this.count = null;
+        this.onLine?.(this.out[this.out.length - 1]);
+      }
       return done;
     }
     if (this.partial) {
@@ -178,7 +190,7 @@ export class Terminal {
         this.budget -= chars * msPerChar;
       }
       if (p.shown >= p.line.text.length) {
-        this.out.push(p.line);
+        this.commit(p.line);
         this.partial = null;
       }
       this.changed();
@@ -193,7 +205,7 @@ export class Terminal {
     else if (next.kind === 'count') {
       this.out.push({ text: next.prefix + '0K', kind: 'dim' });
       this.count = { item: next, elapsed: 0 };
-    } else if (next.line.text === '') this.out.push(next.line);
+    } else if (next.line.text === '') this.commit(next.line);
     else this.partial = { line: next.line, shown: 0 };
     this.changed();
     return true;
@@ -216,15 +228,16 @@ export class Terminal {
       const c = this.count.item;
       this.out[this.out.length - 1] = { text: `${c.prefix}${c.to}${c.suffix}`, kind: 'dim' };
       this.count = null;
+      this.onLine?.(this.out[this.out.length - 1]);
     }
     if (this.partial) {
-      this.out.push(this.partial.line);
+      this.commit(this.partial.line);
       this.partial = null;
     }
     this.pauseLeft = 0;
     for (const item of this.queue) {
-      if (item.kind === 'line') this.out.push(item.line);
-      else if (item.kind === 'count') this.out.push({ text: `${item.prefix}${item.to}${item.suffix}`, kind: 'dim' });
+      if (item.kind === 'line') this.commit(item.line);
+      else if (item.kind === 'count') this.commit({ text: `${item.prefix}${item.to}${item.suffix}`, kind: 'dim' });
     }
     this.queue = [];
     this.finishQueue();
@@ -237,7 +250,7 @@ export class Terminal {
   }
 
   typeChar(s: string): void {
-    if (this.busy || !this.menuVisible) return;
+    if (!this.menuVisible) return;
     for (const ch of s) {
       if (!isPrintable(ch) || this.input.length >= this.maxInput) continue;
       this.input += ch;
@@ -246,14 +259,14 @@ export class Terminal {
   }
 
   backspace(): void {
-    if (this.busy || !this.input) return;
+    if (!this.menuVisible || !this.input) return;
     this.input = this.input.slice(0, -1);
     if (!this.input) this.browsing = false;
     this.changed();
   }
 
   submit(): void {
-    if (this.busy || !this.menuVisible) return;
+    if (!this.menuVisible) return;
     const typed = this.input.trim();
     this.input = '';
     this.browsing = false;
@@ -271,7 +284,7 @@ export class Terminal {
 
   /** ↑ (-1) / ↓ (+1): moves the menu while the input is empty, otherwise browses history. */
   arrow(dir: -1 | 1): void {
-    if (this.busy) return;
+    if (!this.menuVisible) return;
     if (this.input === '' && !this.browsing) this.moveMenu(dir);
     else if (dir < 0) this.historyUp();
     else this.historyDown();
@@ -394,7 +407,7 @@ export class Terminal {
       : this.out;
     for (const l of lines) for (const t of wrap(l.text, this.cols)) wrapped.push({ text: t, kind: l.kind });
 
-    if (this.busy || !this.menuVisible) return wrapped.slice(-this.rows);
+    if (!this.menuVisible) return wrapped.slice(-this.rows);
 
     const menu = this.menuLines();
     const prompt: TermLine = { text: this.site.prompt + this.input, kind: 'text' };
@@ -405,7 +418,7 @@ export class Terminal {
 
   /** Row index of menu entry i within view(), or null when the menu is not shown. */
   menuRowOf(i: number): number | null {
-    if (!this.menuVisible || this.busy || i < 0 || i >= this.site.menu.length) return null;
+    if (!this.menuVisible || i < 0 || i >= this.site.menu.length) return null;
     const v = this.view();
     return v.length - 1 - this.site.menu.length + i;
   }
@@ -417,7 +430,7 @@ export class Terminal {
 
   /** True when the given view row is the prompt line. */
   isPromptRow(row: number): boolean {
-    return this.menuVisible && !this.busy && row === this.view().length - 1;
+    return this.menuVisible && row === this.view().length - 1;
   }
 
   private changed(): void {
