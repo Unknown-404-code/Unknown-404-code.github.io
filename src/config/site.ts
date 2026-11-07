@@ -1,0 +1,95 @@
+/**
+ * All user-facing content lives here. Edit this file to personalise the site.
+ * Menu entries can later point at a camera station (see stations.ts) via `station`.
+ */
+
+export type MenuId = 'projects' | 'certifications' | 'about' | 'contact';
+
+export interface MenuEntry {
+  id: MenuId;
+  label: string;
+  /** Camera station id to fly to once that part of the room exists. */
+  station?: string;
+  comingSoon: string;
+}
+
+export interface Credit {
+  title: string;
+  author: string;
+  authorUrl?: string;
+  license: string;
+  licenseUrl?: string;
+  sourceUrl?: string;
+}
+
+export interface SiteContent {
+  name: string;
+  tagline: string;
+  prompt: string;
+  menu: MenuEntry[];
+  help: Record<string, string>;
+  whoami: string;
+  contactLinks: { label: string; url: string }[];
+  credits: Credit[];
+  classicUrl: string;
+}
+
+const soon = (label: string) => `${label}: coming soon. This part of the room is still dark.`;
+
+export const site: SiteContent = {
+  name: '[YOUR NAME]',
+  tagline: '[YOUR TAGLINE]',
+  prompt: 'C:\\>',
+  menu: [
+    { id: 'projects', label: 'projects', comingSoon: soon('projects') },
+    { id: 'certifications', label: 'certifications', comingSoon: soon('certifications') },
+    { id: 'about', label: 'about', comingSoon: soon('about') },
+    { id: 'contact', label: 'contact', comingSoon: soon('contact') },
+  ],
+  help: {
+    help: 'List the commands you can type',
+    projects: 'Things I have built',
+    certifications: 'Certificates and courses',
+    about: 'Who I am',
+    contact: 'How to reach me',
+    credits: 'Who made the things in this room',
+    classic: 'Open the plain text version of this site',
+    clear: 'Clear the screen',
+    whoami: 'Print the current user',
+    date: 'Print the current date',
+  },
+  whoami: 'guest',
+  contactLinks: [],
+  credits: [
+    {
+      title: 'Retro CRT Computer (1990s Desktop PC)',
+      author: 'MadeByYeshe',
+      authorUrl: 'https://sketchfab.com/MadeByYeshe',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl:
+        'https://sketchfab.com/3d-models/retro-crt-computer-1990s-desktop-pc-ea9faf1298d24497b916c27a4ea38636',
+    },
+    {
+      title: 'Px437 IBM VGA 9x16 font (The Ultimate Oldschool PC Font Pack)',
+      author: 'VileR',
+      authorUrl: 'https://int10h.org/oldschool-pc-fonts/',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://int10h.org/oldschool-pc-fonts/',
+    },
+    {
+      title: 'three.js',
+      author: 'three.js authors',
+      license: 'MIT',
+      sourceUrl: 'https://threejs.org/',
+    },
+    {
+      title: 'GSAP',
+      author: 'GreenSock',
+      license: 'GSAP Standard License',
+      sourceUrl: 'https://gsap.com/',
+    },
+  ],
+  classicUrl: '/classic.html',
+};
