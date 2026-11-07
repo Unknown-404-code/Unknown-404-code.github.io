@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { computeTerminalPose } from '../src/camera/framing';
+
+const screen = { center: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 0, z: 1 }, width: 0.3, height: 0.25 };
+const dist = (p: { x: number; y: number; z: number }) => Math.hypot(p.x - 0, p.y - 1, p.z - 0);
+
+describe('computeTerminalPose', () => {
+  it('camera sits on the screen normal', () => {
+    const pose = computeTerminalPose(screen, 16 / 9, 40);
+    expect(pose.position.x).toBeCloseTo(0);
+    expect(pose.position.y).toBeCloseTo(1);
+    expect(pose.position.z).toBeGreaterThan(0);
+    expect(pose.lookAt).toEqual(screen.center);
+  });
+
+  it('portrait fits width, landscape fits height', () => {
+    const portrait = computeTerminalPose(screen, 0.46, 40);
+    const landscape = computeTerminalPose(screen, 1.6, 40);
+    expect(dist(portrait.position)).toBeGreaterThan(dist(landscape.position));
+
+    const fill = 0.96;
+    const visibleHeight = 2 * dist(landscape.position) * Math.tan((40 * Math.PI) / 180 / 2);
+    expect(visibleHeight).toBeCloseTo(screen.height / fill, 6);
+
+    const visibleWidth = 2 * dist(portrait.position) * Math.tan((40 * Math.PI) / 180 / 2) * 0.46;
+    expect(visibleWidth).toBeCloseTo(screen.width / fill, 6);
+  });
+
+  it('follows a tilted normal', () => {
+    const pose = computeTerminalPose({ ...screen, normal: { x: 1, y: 0, z: 0 } }, 1.5, 40);
+    expect(pose.position.x).toBeGreaterThan(0);
+    expect(pose.position.z).toBeCloseTo(0);
+  });
+});
