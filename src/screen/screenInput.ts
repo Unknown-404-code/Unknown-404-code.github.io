@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Terminal } from './terminal';
 import { uvToCell } from './screenMapping';
+import { fieldEdit } from './fieldEdit';
 import type { SiteContent } from '../config/site';
 
 export interface ScreenInputOptions {
@@ -36,14 +37,19 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
   input.setAttribute('enterkeyhint', 'go');
   document.body.appendChild(input);
 
+  let composing = false;
+  /** Keep the field equal to the terminal's input line (cap, history, submit all change it). */
+  const sync = () => {
+    if (composing || input.value === terminal.input) return;
+    input.value = terminal.input;
+    input.setSelectionRange(input.value.length, input.value.length);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!o.enabled()) return;
+    if (!o.enabled() || e.isComposing || e.keyCode === 229) return; // let the IME finish first
     switch (e.key) {
       case 'Enter':
         terminal.submit();
-        break;
-      case 'Backspace':
-        terminal.backspace();
         break;
       case 'ArrowUp':
         terminal.arrow(-1);
@@ -52,15 +58,26 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
         terminal.arrow(1);
         break;
       default:
-        return;
+        return; // printable keys and Backspace arrive through the input event
     }
     e.preventDefault();
+    sync();
   };
 
-  // Printable text arrives through `input` (works with mobile keyboards and IME); the field stays empty.
+  // Text edits (typing, Backspace, autocorrect, IME commits) arrive as a changed field value.
   const onInput = () => {
-    if (o.enabled() && input.value) terminal.typeChar(input.value);
-    input.value = '';
+    if (composing) return;
+    if (o.enabled()) {
+      const { deletes, insert } = fieldEdit(terminal.input, input.value);
+      for (let i = 0; i < deletes; i++) terminal.backspace();
+      if (insert) terminal.typeChar(insert);
+    }
+    sync();
+  };
+  const onCompositionStart = () => (composing = true);
+  const onCompositionEnd = () => {
+    composing = false;
+    onInput();
   };
 
   const raycaster = new THREE.Raycaster();
@@ -103,6 +120,7 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
     if (item !== null) {
       terminal.selectMenu(item);
       terminal.run(o.site.menu[item].id);
+      sync();
     } else if (terminal.isPromptRow(row)) {
       input.focus(); // opens the phone keyboard only when the prompt is tapped
       return;
@@ -112,12 +130,15 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
 
   input.addEventListener('keydown', onKeyDown);
   input.addEventListener('input', onInput);
+  input.addEventListener('compositionstart', onCompositionStart);
+  input.addEventListener('compositionend', onCompositionEnd);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
 
   return {
     focus() {
+      sync();
       // Don't summon the on-screen keyboard uninvited on touch devices.
       if (!matchMedia('(pointer: coarse)').matches) input.focus({ preventScroll: true });
     },

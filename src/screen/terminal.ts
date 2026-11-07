@@ -330,7 +330,8 @@ export class Terminal {
   run(command: string): void {
     const raw = command.trim();
     const cmd = raw.toLowerCase();
-    if (!cmd) return;
+    if (!cmd || !this.menuVisible) return; // nothing runs until the boot sequence has finished
+    if (this.busy) this.finishTyping(); // keep replies in order: flush the one still typing
     this.print(this.site.prompt + raw);
     const reply = (...lines: [string, LineKind?][]) =>
       this.enqueue(...lines.map(([t, k]) => this.line(t, k ?? 'text')), this.line(''));

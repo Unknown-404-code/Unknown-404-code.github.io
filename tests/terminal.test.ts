@@ -12,7 +12,7 @@ const site: SiteContent = {
     { id: 'about', label: 'about', comingSoon: 'about: coming soon.' },
     { id: 'contact', label: 'contact', station: 'phone', comingSoon: 'contact: coming soon.' },
   ],
-  help: { help: 'List commands', about: 'Who I am', clear: 'Clear the screen' },
+  help: { help: 'List commands', about: 'Who I am', clear: 'Clear the screen', date: 'Print the current date' },
   whoami: 'guest',
   contactLinks: [],
   credits: [{ title: 'Retro CRT Computer', author: 'MadeByYeshe', license: 'CC BY 4.0' }],
@@ -323,5 +323,33 @@ describe('Terminal logo on resize', () => {
     t.finishTyping();
     const logo = t.view().filter((l) => l.kind === 'logo').map((l) => l.text);
     expect(logo).toEqual(renderLogo(site.name, 40, t.logoRowBudget()));
+  });
+});
+
+describe('Terminal run() ordering (final review)', () => {
+  it('ignores run() before the boot sequence has finished', () => {
+    const { t } = make();
+    t.boot();
+    t.tick(300); // mid memory count-up
+    t.run('projects');
+    t.finishTyping();
+    const v = texts(t);
+    expect(v).not.toContain(site.prompt + 'projects');
+    expect(v.filter((l) => l.startsWith('Memory test')).length).toBe(1);
+    expect(v).toContain('Memory test: 640K OK');
+    expect(v).not.toContain('projects: coming soon.');
+  });
+
+  it('a command run while a reply is typing prints after that reply', () => {
+    const { t } = booted();
+    t.run('help');
+    t.tick(5); // help reply partly typed
+    t.run('about');
+    t.finishTyping();
+    const v = texts(t);
+    const helpEnd = v.findIndex((l) => l.includes('Print the current date'));
+    const aboutEcho = v.indexOf(site.prompt + 'about');
+    expect(helpEnd).toBeGreaterThan(-1);
+    expect(aboutEcho).toBeGreaterThan(helpEnd);
   });
 });

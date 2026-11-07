@@ -86,7 +86,11 @@ async function boot() {
 
   // ── terminal on the glass ──────────────────────────────
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect);
-  const mirror = createA11yMirror($('#a11y'), site, (id) => terminal.run(id));
+  // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
+  const mirror = createA11yMirror($('#a11y'), site, (id) => {
+    director.skip();
+    terminal.run(id);
+  });
   const onEffect = (e: TerminalEffect) => {
     if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
@@ -145,7 +149,14 @@ async function boot() {
   dust.setLevel(1);
   camera.position.set(stations.doorway.position.x, stations.doorway.position.y, stations.doorway.position.z);
   camera.lookAt(stations.doorway.lookAt.x, stations.doorway.lookAt.y, stations.doorway.lookAt.z);
+  // The composer renders into a render target, which uses different (linear, untone-mapped)
+  // program variants than the screen: compile those, then draw one frame behind the loader so
+  // the bloom passes and the shadow-depth program are built too.
+  renderer.setRenderTarget(post.composer.renderTarget1);
   await renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  post.composer.render();
+  const compiledPrograms = renderer.info.programs?.length ?? 0;
 
   const loop = createLoop(renderer);
   let drawn = { version: -1, cursor: true };
@@ -191,7 +202,7 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, crtMat, director } });
+  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, crtMat, director, compiledPrograms } });
 }
 
 boot();
