@@ -31,7 +31,7 @@ export function createComposer(
   composer.setPixelRatio(q.pixelRatio);
   composer.setSize(w, h);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), q.bloomStrength, 0.4, 1.4);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), q.bloomStrength, 0.2, 1.8);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   return { composer, bloom, setSize: (sw, sh) => composer.setSize(sw, sh) };

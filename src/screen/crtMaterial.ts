@@ -90,7 +90,7 @@ export function createCrtMaterial(map: THREE.Texture, q: Quality, rows: number):
     uAberration: { value: 0.0016 },
     uScanlines: { value: rows * 7 },
     uBrightness: { value: 1 },
-    uGlow: { value: 2.2 },
+    uGlow: { value: 2.6 },
     uReflection: { value: 0 },
     uReflectColor: { value: new THREE.Color('#ffb36b') },
   };
