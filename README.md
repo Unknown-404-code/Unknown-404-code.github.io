@@ -18,7 +18,7 @@ Useful URLs while developing:
 
 - `/?reducedMotion=1` forces the reduced-motion intro (no flicker, no camera flight).
 - `/classic.html` is the plain-HTML classic view.
-- Clear `localStorage` (key `crt.seenIntro`) to see the full intro again; returning visitors get a 2 s version.
+- Every load plays the full intro; press Skip intro (or Esc) to jump straight to the terminal.
 
 ## Make it yours
 

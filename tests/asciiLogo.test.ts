@@ -51,3 +51,12 @@ describe('renderLogo', () => {
     for (const l of renderLogo('JANE DOE', 64)) expect(l).toBe(l.trimEnd());
   });
 });
+
+describe('renderLogo stacking', () => {
+  it('stacks a long name in the big font when two lines fit the row budget', () => {
+    const lines = renderLogo('Yazan Mohammed', 64, 12);
+    expect(lines.length).toBe(12);
+    expect(only(lines, '█░ ')).toBe(true);
+    for (const l of lines) expect(l.length).toBeLessThanOrEqual(64);
+  });
+});

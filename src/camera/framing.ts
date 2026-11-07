@@ -15,6 +15,14 @@ export interface ScreenFrame {
 }
 
 /**
+ * How much of the view the screen fills at the terminal station. Landscape leaves a margin so the
+ * monitor around the glass stays in shot; portrait phones keep the screen big so text stays legible.
+ */
+export function terminalFill(aspect: number): number {
+  return aspect < 1 ? 0.9 : 0.78;
+}
+
+/**
  * Places the camera on the screen's normal at the distance where the screen
  * (shrunk by `fill`) exactly fits the view: width-limited on portrait, height-limited on landscape.
  */

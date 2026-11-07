@@ -32,3 +32,22 @@ describe('computeTerminalPose', () => {
     expect(pose.position.z).toBeCloseTo(0);
   });
 });
+
+describe('terminalFill', () => {
+  it('leaves room for the monitor around the screen on landscape screens', async () => {
+    const { terminalFill } = await import('../src/camera/framing');
+    expect(terminalFill(16 / 10)).toBeLessThan(0.85);
+    expect(terminalFill(16 / 10)).toBeGreaterThan(0.6);
+  });
+
+  it('keeps the text large on portrait phones', async () => {
+    const { terminalFill } = await import('../src/camera/framing');
+    expect(terminalFill(375 / 812)).toBeGreaterThanOrEqual(0.88);
+  });
+
+  it('a lower fill puts the camera further away', () => {
+    const near = computeTerminalPose(screen, 1.6, 40, 0.96);
+    const far = computeTerminalPose(screen, 1.6, 40, 0.78);
+    expect(dist(far.position)).toBeGreaterThan(dist(near.position));
+  });
+});

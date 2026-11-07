@@ -5,7 +5,6 @@ import { site } from './config/site';
 import { createRenderer } from './core/renderer';
 import { createLoop } from './core/loop';
 import { createComposer } from './core/composer';
-import { safeGet, safeSet } from './core/storage';
 import { createRoom, ROOM } from './world/room';
 import { createBulb } from './world/bulb';
 import { createDust } from './world/dust';
@@ -15,6 +14,7 @@ import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
 import { attachScreenInput } from './screen/screenInput';
 import { createDirector } from './camera/director';
+import { terminalFill } from './camera/framing';
 import { stations } from './config/stations';
 import { createLoader } from './ui/loader';
 import { showFallback } from './ui/fallback';
@@ -23,7 +23,6 @@ import { createA11yMirror } from './ui/a11yMirror';
 import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
 
-const SEEN_INTRO_KEY = 'crt.seenIntro';
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
 function hasWebGL2(): boolean {
@@ -85,7 +84,7 @@ async function boot() {
   loader.progress(0.92);
 
   // ── terminal on the glass ──────────────────────────────
-  const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect);
+  const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect, terminalFill(window.innerWidth / window.innerHeight));
   // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
   const mirror = createA11yMirror($('#a11y'), site, (id) => {
     director.skip();
@@ -138,7 +137,6 @@ async function boot() {
     onTerminalReady() {
       skip.hide();
       bulb.freezeShadows();
-      safeSet(SEEN_INTRO_KEY, '1');
       screenInput.focus();
     },
     fade: $('#fade'),
@@ -176,7 +174,7 @@ async function boot() {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     post.setSize(w, h);
-    const g = chooseGrid(w, h, crt.screenInfo.aspect);
+    const g = chooseGrid(w, h, crt.screenInfo.aspect, terminalFill(w / h));
     terminal.resize(g.cols, g.rows);
     crtMat.uniforms.uScanlines.value = g.rows * 7;
     director.reframe();
@@ -197,12 +195,12 @@ async function boot() {
     loop.resume();
   });
 
-  director.playIntro(safeGet(SEEN_INTRO_KEY) === '1');
+  director.playIntro(); // the full intro, on every load
   skipNow = () => director.skip();
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, crtMat, director, compiledPrograms } });
+  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();

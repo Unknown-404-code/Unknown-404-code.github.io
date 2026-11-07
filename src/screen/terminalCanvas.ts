@@ -7,6 +7,10 @@ export const PHOSPHOR = {
   bright: '#D4FFB8',
   dim: '#3C9B3A',
   tube: '#030A04',
+  /** Block-art name: a touch above text level; large solid areas glare if pushed further. */
+  logo: '#8EF060',
+  /** Tagline: slightly whiter than text, well short of `bright`. */
+  tagline: '#B2FF8A',
   /** Inverse-video bar: dimmer than text so bloom doesn't swallow the dark glyphs. */
   select: '#4FB83A',
 } as const;
@@ -14,8 +18,8 @@ export const PHOSPHOR = {
 const KIND_COLOR: Record<Exclude<LineKind, 'select'>, string> = {
   text: PHOSPHOR.text,
   dim: PHOSPHOR.dim,
-  bright: PHOSPHOR.bright,
-  logo: PHOSPHOR.bright,
+  bright: PHOSPHOR.tagline,
+  logo: PHOSPHOR.logo,
 };
 
 const FONT_FAMILY = `'VGA', ui-monospace, Consolas, monospace`;
@@ -69,7 +73,8 @@ export function createTerminalCanvas(maxWidth: number, aspect: number): Terminal
         ctx.fillStyle = PHOSPHOR.tube;
       } else {
         ctx.fillStyle = KIND_COLOR[line.kind];
-        ctx.shadowColor = line.kind === 'dim' ? 'transparent' : 'rgba(140,255,90,0.55)';
+        ctx.shadowColor =
+          line.kind === 'dim' ? 'transparent' : line.kind === 'logo' ? 'rgba(142,240,96,0.4)' : 'rgba(140,255,90,0.55)';
       }
       ctx.setTransform(1, 0, 0, sy, 0, 0);
       ctx.fillText(line.text, x0, y / sy);

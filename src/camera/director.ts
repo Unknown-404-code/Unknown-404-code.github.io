@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import type { Quality } from '../config/quality';
 import { registerStation, stations, type Station } from '../config/stations';
-import { computeTerminalPose, type ScreenFrame } from './framing';
+import { computeTerminalPose, terminalFill, type ScreenFrame } from './framing';
 
 export interface DirectorOptions {
   camera: THREE.PerspectiveCamera;
@@ -27,7 +27,7 @@ export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving';
 
 export interface Director {
   readonly state: DirectorState;
-  playIntro(short: boolean): void;
+  playIntro(): void;
   skip(): void;
   goTo(id: string): Promise<void>;
   update(dt: number): void;
@@ -56,7 +56,7 @@ export function createDirector(o: DirectorOptions): Director {
   let ready = false;
 
   const terminalStation = (): Station => {
-    const pose = computeTerminalPose(o.screen, camera.aspect, camera.fov);
+    const pose = computeTerminalPose(o.screen, camera.aspect, camera.fov, terminalFill(camera.aspect));
     return { id: 'terminal', position: pose.position, lookAt: pose.lookAt };
   };
   registerStation(terminalStation());
@@ -124,11 +124,6 @@ export function createDirector(o: DirectorOptions): Director {
     addPush(timeline, 4.0, 3.0);
   }
 
-  function shortIntro(timeline: gsap.core.Timeline) {
-    timeline.to(light, { level: 1, duration: 0.6, ease: 'power1.out', onUpdate: applyLight }, 0.3);
-    addPush(timeline, 0.9, 1.1);
-  }
-
   function reducedIntro(timeline: gsap.core.Timeline) {
     timeline.to(light, { level: 1, duration: 0.6, ease: 'none', onUpdate: applyLight }, 0.3);
     timeline.to(o.fade, { opacity: 1, duration: 0.25 }, 1.4);
@@ -141,7 +136,7 @@ export function createDirector(o: DirectorOptions): Director {
       return state;
     },
 
-    playIntro(short) {
+    playIntro() {
       if (state !== 'idle') return;
       state = 'intro';
       place(stations.doorway);
@@ -150,7 +145,6 @@ export function createDirector(o: DirectorOptions): Director {
       o.setScreenPower(0.25);
       tl = gsap.timeline({ onComplete: arrive });
       if (q.reducedMotion) reducedIntro(tl);
-      else if (short) shortIntro(tl);
       else fullIntro(tl);
     },
 

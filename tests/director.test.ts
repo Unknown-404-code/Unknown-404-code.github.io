@@ -41,7 +41,7 @@ describe('director', () => {
 
   it('full intro starts at the doorway in the dark and ends at the terminal', () => {
     const { director, camera, calls } = make();
-    director.playIntro(false);
+    director.playIntro();
     expect(director.state).toBe('intro');
     expect(camera.position.z).toBeCloseTo(1.8);
     expect(calls.light.at(-1)).toBe(0);
@@ -57,23 +57,23 @@ describe('director', () => {
 
   it('flickers: the light goes back down at least twice before it settles', () => {
     const { director, calls } = make();
-    director.playIntro(false);
+    director.playIntro();
     advance(3);
     let drops = 0;
     for (let i = 1; i < calls.light.length; i++) if (calls.light[i] < calls.light[i - 1] - 0.3) drops++;
     expect(drops).toBeGreaterThanOrEqual(2);
   });
 
-  it('short intro reaches the terminal in about 2 s', () => {
+  it('every load plays the full intro (no shortened version)', () => {
     const { director } = make();
-    director.playIntro(true);
+    director.playIntro();
     advance(2.2);
-    expect(director.state).toBe('terminal');
+    expect(director.state).toBe('intro');
   });
 
   it('reduced motion never flickers and reaches the terminal', () => {
     const { director, calls } = make(true);
-    director.playIntro(false);
+    director.playIntro();
     advance(2.5);
     expect(director.state).toBe('terminal');
     for (let i = 1; i < calls.light.length; i++) expect(calls.light[i]).toBeGreaterThanOrEqual(calls.light[i - 1] - 1e-9);
@@ -81,7 +81,7 @@ describe('director', () => {
 
   it('skip jumps straight to the terminal and is idempotent', () => {
     const { director, camera, calls } = make();
-    director.playIntro(false);
+    director.playIntro();
     advance(0.5);
     director.skip();
     expect(director.state).toBe('terminal');
@@ -95,8 +95,8 @@ describe('director', () => {
 
   it('reframe keeps the camera on the terminal after a resize', () => {
     const { director, camera } = make();
-    director.playIntro(true);
-    advance(2.5);
+    director.playIntro();
+    advance(7.5);
     const before = camera.position.z;
     camera.aspect = 0.46;
     camera.updateProjectionMatrix();

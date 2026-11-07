@@ -37,7 +37,7 @@ export interface SiteContent {
 const soon = (label: string) => `${label}: coming soon. This part of the room is still dark.`;
 
 export const site: SiteContent = {
-  name: '[YOUR NAME]',
+  name: 'Yazan Mohammed',
   tagline: '[YOUR TAGLINE]',
   prompt: 'C:\\>',
   menu: [

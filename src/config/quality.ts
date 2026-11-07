@@ -38,8 +38,13 @@ export function detectQuality(i: DeviceInfo): Quality {
 }
 
 /** Terminal grid: narrow when the framed screen would be under ~640 CSS px wide. */
-export function chooseGrid(viewportW: number, viewportH: number, screenAspect: number): { cols: number; rows: number } {
-  const screenPx = Math.min(viewportW, viewportH * screenAspect);
+export function chooseGrid(
+  viewportW: number,
+  viewportH: number,
+  screenAspect: number,
+  fill = 1,
+): { cols: number; rows: number } {
+  const screenPx = Math.min(viewportW, viewportH * screenAspect) * fill;
   return screenPx < 640 ? { cols: 40, rows: 18 } : { cols: 64, rows: 22 };
 }
 

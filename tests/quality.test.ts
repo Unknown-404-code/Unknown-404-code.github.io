@@ -46,3 +46,12 @@ describe('chooseGrid', () => {
     expect(chooseGrid(812, 375, 1.21)).toEqual({ cols: 40, rows: 18 });
   });
 });
+
+describe('chooseGrid with fill', () => {
+  it('counts only the part of the viewport the screen covers', () => {
+    // 1280×800 at fill 0.78: the screen is ~750 px wide → still the wide grid
+    expect(chooseGrid(1280, 800, 1.21, 0.78)).toEqual({ cols: 64, rows: 22 });
+    // 900×600 at fill 0.78: ~566 px → narrow grid, so glyphs stay readable
+    expect(chooseGrid(900, 600, 1.21, 0.78)).toEqual({ cols: 40, rows: 18 });
+  });
+});

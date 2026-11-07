@@ -2,7 +2,7 @@
  * Turns a name into block-character art for the terminal welcome.
  * Wide: 5×5 glyphs in █ with a ░ drop shadow (6 rows). Compact: 3×5 glyphs drawn with
  * half blocks ▀▄█ (3 rows). Picks the first layout that fits both maxCols and maxRows:
- * wide on one line → compact on one line → wide wrapped by word → compact wrapped → plain text.
+ * wide on one line → wide, one word per line → compact on one line → compact wrapped → plain text.
  */
 
 type Font = Record<string, string[]>;
@@ -125,10 +125,11 @@ function compactLines(text: string): string[] {
 const fits = (lines: string[], maxCols: number, maxRows: number) =>
   lines.length <= maxRows && lines.every((l) => l.length <= maxCols);
 
-function stacked(words: string[], render: (t: string) => string[]): string[] {
+/** One word per line. The wide font's shadow row already separates lines, so it needs no gap. */
+function stacked(words: string[], render: (t: string) => string[], gap: boolean): string[] {
   const out: string[] = [];
   words.forEach((w, i) => {
-    if (i > 0) out.push('');
+    if (i > 0 && gap) out.push('');
     out.push(...render(w));
   });
   return out;
@@ -160,9 +161,9 @@ export function renderLogo(text: string, maxCols: number, maxRows = Infinity): s
   const words = upper.split(/\s+/);
   const candidates = [
     () => wideLines(upper),
+    () => stacked(words, wideLines, false),
     () => compactLines(upper),
-    () => stacked(words, wideLines),
-    () => stacked(words, compactLines),
+    () => stacked(words, compactLines, true),
   ];
   for (const make of candidates) {
     const lines = make();
