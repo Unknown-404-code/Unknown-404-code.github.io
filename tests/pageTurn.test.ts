@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptTurn, classifyPress, dragProgress, releaseOutcome, turnFor } from '../src/book/pageTurn';
+import { acceptTurn, classifyPress, dragProgress, lastStep, releaseOutcome, singlePageView, stepAfter, stepForSpread, turnFor } from '../src/book/pageTurn';
 
 describe('pageTurn', () => {
   it('treats the outer 18% of a page as its corner zone', () => {
@@ -39,5 +39,27 @@ describe('pageTurn', () => {
     expect(acceptTurn(true, 1)).toBe(false);
     expect(acceptTurn(false, 1)).toBe(true);
     expect(acceptTurn(false, 0)).toBe(false);
+  });
+});
+
+describe('single-page reading', () => {
+  it('steps left then right within a spread, then on to the next spread', () => {
+    expect(singlePageView(0, 6)).toEqual({ spread: 6, side: 'left' });
+    expect(singlePageView(1, 6)).toEqual({ spread: 6, side: 'right' });
+    expect(singlePageView(2, 6)).toEqual({ spread: 7, side: 'left' });
+  });
+  it('moves one step and clamps at both ends', () => {
+    expect(stepAfter(1, 1, 0, 5)).toBe(2);
+    expect(stepAfter(1, -1, 0, 5)).toBe(0);
+    expect(stepAfter(0, -1, 0, 5)).toBe(0);
+    expect(stepAfter(5, 1, 0, 5)).toBe(5);
+  });
+  it('keeps the left face of the current spread when switching to single pages', () => {
+    expect(stepForSpread(8, 6)).toBe(4);
+    expect(singlePageView(stepForSpread(8, 6), 6)).toEqual({ spread: 8, side: 'left' });
+  });
+  it('has a last step on the right page of the last spread', () => {
+    expect(lastStep(9, 6)).toBe(7);
+    expect(singlePageView(lastStep(9, 6), 6)).toEqual({ spread: 9, side: 'right' });
   });
 });

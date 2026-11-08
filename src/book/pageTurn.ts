@@ -30,3 +30,20 @@ export function turnFor(bookX: number, spread: number, first: number, last: numb
 export function acceptTurn(busy: boolean, dir: -1 | 0 | 1): boolean {
   return !busy && dir !== 0;
 }
+
+/** Reading one page at a time counts visible pages from the first spread's left page: its step 0. */
+export function singlePageView(step: number, first: number): { spread: number; side: 'left' | 'right' } {
+  return { spread: first + Math.floor(step / 2), side: step % 2 === 0 ? 'left' : 'right' };
+}
+
+export function stepAfter(step: number, dir: 1 | -1, min: number, max: number): number {
+  return Math.min(max, Math.max(min, step + dir));
+}
+
+export function stepForSpread(spread: number, first: number): number {
+  return (spread - first) * 2;
+}
+
+export function lastStep(last: number, first: number): number {
+  return (last - first) * 2 + 1;
+}

@@ -63,12 +63,22 @@ export function createShelfScene(o: ShelfSceneOptions): ShelfScene {
     o.onState(flow.state);
   };
 
-  /** In front of the camera, facing it, with the spine down the middle of the view. */
+  const pose = () => computeReadingPose(camera.aspect, camera.fov, BOOK.pageW, BOOK.pageH);
+
+  /** Spine in the middle of the view, or on narrow screens, the page being read. */
+  const readingX = (side: 'left' | 'right', single: boolean) =>
+    stations.shelf.position.x + (single ? (side === 'left' ? BOOK.pageW / 2 : -BOOK.pageW / 2) : 0);
+
+  /** In front of the camera, facing it. */
   const readingPosition = (out: THREE.Vector3) => {
+    const { distance, singlePage } = pose();
     const s = stations.shelf;
-    const { distance } = computeReadingPose(camera.aspect, camera.fov, BOOK.pageW, BOOK.pageH);
-    return out.set(s.position.x, s.position.y, s.position.z - distance);
+    return out.set(readingX(reader.side, singlePage), s.position.y, s.position.z - distance);
   };
+
+  reader.onSide((side, duration) => {
+    if (reading) gsap.to(reading.object3D.position, { x: readingX(side, reader.singlePage), duration, ease: 'sine.inOut', overwrite: true });
+  });
 
   const slide = (book: BookMesh, z: number, tilt: number) => {
     const obj = book.object3D;
@@ -86,6 +96,7 @@ export function createShelfScene(o: ShelfSceneOptions): ShelfScene {
       .to(fade, { opacity: 0, duration: timings.reducedFade });
 
   const placeAtReading = (book: BookMesh) => {
+    gsap.killTweensOf(book.object3D.position); // a slide to the other page must not undo this
     readingPosition(book.object3D.position);
     book.object3D.rotation.set(0, 0, 0);
     book.object3D.scale.z = 1;
@@ -98,8 +109,10 @@ export function createShelfScene(o: ShelfSceneOptions): ShelfScene {
     gsap.killTweensOf(obj.position);
     gsap.killTweensOf(obj.rotation);
     reader.open(book.project, book);
+    reader.setSinglePage(pose().singlePage);
     const done = () => {
       timeline = null;
+      placeAtReading(book); // the window may have changed size on the way
       dispatch({ type: 'takeDone' });
     };
     if (q.reducedMotion) {
@@ -207,7 +220,12 @@ export function createShelfScene(o: ShelfSceneOptions): ShelfScene {
   return {
     dispatch,
     reframe() {
-      if (flow.state === 'reading' && reading) placeAtReading(reading);
+      if (!reading || (flow.state !== 'reading' && flow.state !== 'taking')) return;
+      reader.setSinglePage(pose().singlePage);
+      if (flow.state === 'reading') {
+        placeAtReading(reading);
+        reader.refresh();
+      }
     },
     readingBook: () => reading,
   };

@@ -168,6 +168,12 @@ body {
   z-index: 25;
   transition: opacity 0.3s ease;
 }
+/* Clear of the corner links on a phone. */
+@media (max-width: 560px) {
+  #back {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 36px);
+  }
+}
 #skip.is-gone {
   opacity: 0;
 }

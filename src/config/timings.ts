@@ -7,6 +7,8 @@ export const timings = {
   takeTravel: 1.5,
   takeFlurry: 2,
   pageTurn: 1,
+  /** Sliding across to the other page of a spread, on narrow screens. */
+  pageSlide: 0.6,
   closeReturn: 2.5,
   /** One way of a fade-through-black, used instead of movement with reduced motion. */
   reducedFade: 0.25,

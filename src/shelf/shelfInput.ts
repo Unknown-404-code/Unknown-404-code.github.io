@@ -129,8 +129,9 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
         window.open(url, '_blank', 'noopener');
         return;
       }
-      const offBook = !at || Math.abs(at.y) > scene.readingBook()!.height / 2 || !reader.clickAt(at.x);
-      if (offBook) back();
+      const pastEdge = !at || Math.abs(at.y) > scene.readingBook()!.height / 2;
+      if (!pastEdge && reader.singlePage) reader.turn(ndc.x >= 0 ? 1 : -1);
+      else if (pastEdge || !reader.clickAt(at.x)) back();
     } else if (flow.state === 'taking') {
       scene.dispatch({ type: 'back' }); // a click during the flurry jumps ahead
     }

@@ -6,7 +6,17 @@ import { buildFaces, FILLER_LEAVES, firstSpread, lastSpread, spreadFaces, type F
 import type { BookMesh } from './bookMesh';
 import { BOOK } from './bookPose';
 import { createPageLeaf, PAPER_MARGIN, PAPER_W, type PageLeaf } from './pageLeaf';
-import { acceptTurn, classifyPress, dragProgress, releaseOutcome, turnFor } from './pageTurn';
+import {
+  acceptTurn,
+  classifyPress,
+  dragProgress,
+  lastStep,
+  releaseOutcome,
+  singlePageView,
+  stepAfter,
+  stepForSpread,
+  turnFor,
+} from './pageTurn';
 
 /** Where page pictures come from. */
 export interface PageArt {
@@ -14,7 +24,9 @@ export interface PageArt {
   open(project: Project, faces: Face[]): void;
   texture(face: number): THREE.Texture;
   close(): void;
-  linkAt?(face: number, u: number, v: number): string | null;
+  linkAt(face: number, u: number, v: number): string | null;
+  /** Drops pictures drawn for a very different screen size. True if any were dropped. */
+  resized(): boolean;
 }
 
 export interface BookReader {
@@ -38,6 +50,14 @@ export interface BookReader {
   setReadingMix(m: number): void;
   /** The link under a book-space point on the current spread, if any. */
   linkAt(bookX: number, bookY: number): string | null;
+  readonly singlePage: boolean;
+  readonly side: 'left' | 'right';
+  /** One page at a time, for narrow screens. Starts on the current spread's left page. */
+  setSinglePage(on: boolean): void;
+  /** Told when the page in view changes side, so the book can slide it into the middle. */
+  onSide(listener: (side: 'left' | 'right', duration: number) => void): void;
+  /** Redraws the spread if the pictures no longer suit the screen size. */
+  refresh(): void;
 }
 
 const TURNERS = 3;
@@ -67,6 +87,13 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
   let mix = 0;
   let flurryTl: gsap.core.Timeline | null = null;
   let flurryDone: (() => void) | null = null;
+  let singlePage = false;
+  let side: 'left' | 'right' = 'left';
+  let sideListener: (side: 'left' | 'right', duration: number) => void = () => {};
+  const setSide = (next: 'left' | 'right', duration: number) => {
+    side = next;
+    sideListener(next, reducedMotion ? 0 : duration);
+  };
   let drag: { dir: 1 | -1; progress: number; velocity: number; at: number; twist: number } | null = null;
 
   /** The filler stands for most of the book, so the two stacks stay nearly level while reading. */
@@ -158,7 +185,23 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
 
   const turn = (dir: 1 | -1) => {
     if (!book || !acceptTurn(busy, dir)) return;
-    const target = spread + dir;
+    let target = spread + dir;
+    if (singlePage) {
+      const first = firstSpread();
+      const step = stepForSpread(spread, first) + (side === 'right' ? 1 : 0);
+      const next = stepAfter(step, dir, 0, lastStep(lastSpread(faces), first));
+      if (next === step) return;
+      const view = singlePageView(next, first);
+      if (view.spread === spread) {
+        // The other page of the same spread: just slide the book across.
+        busy = true;
+        setSide(view.side, timings.pageSlide);
+        gsap.delayedCall(reducedMotion ? 0 : timings.pageSlide, () => (busy = false));
+        return;
+      }
+      target = view.spread;
+      setSide(view.side, timings.pageTurn);
+    }
     if (target < firstSpread() || target > lastSpread(faces)) return;
     busy = true;
     const leaf = turners[0];
@@ -235,6 +278,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
       art.open(project, faces);
       group.scale.y = (target.height - PAPER_MARGIN * 2) / BOOK.pageH;
       target.object3D.add(group);
+      side = 'left';
       showSpread(0);
       turners.forEach((t) => (t.object3D.visible = false));
       applyMix(0);
@@ -299,7 +343,9 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
       const end = finish === (dir === 1) ? 1 : 0;
       const start = spread;
       const leaf = turners[0];
-      animate(progress, end, timings.pageTurn * Math.max(Math.abs(end - progress), 0.2), () => {
+      const settle = timings.pageTurn * Math.max(Math.abs(end - progress), 0.2);
+      if (singlePage && finish) setSide(dir === 1 ? 'left' : 'right', settle);
+      animate(progress, end, settle, () => {
         endTurn(leaf, finish ? start + dir : start);
         busy = false;
       }, twist);
@@ -330,8 +376,24 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
       book = null;
     },
     setReadingMix: applyMix,
+    get singlePage() {
+      return singlePage;
+    },
+    get side() {
+      return side;
+    },
+    setSinglePage(on) {
+      if (on !== singlePage) side = 'left';
+      singlePage = on;
+    },
+    onSide(listener) {
+      sideListener = listener;
+    },
+    refresh() {
+      if (book && !busy && art.resized()) showSpread(spread);
+    },
     linkAt(bookX, bookY) {
-      if (!book || !art.linkAt) return null;
+      if (!book) return null;
       const [left, right] = spreadFaces(spread);
       const paperH = book.height - PAPER_MARGIN * 2;
       const u = bookX >= 0 ? bookX / PAPER_W : 1 + bookX / PAPER_W;

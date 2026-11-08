@@ -13,6 +13,8 @@ const CANVASES = 6;
 const MAX_PAGE_PX = 2048;
 const FILLER_PX = 512;
 const BASE_FONT_SHARE = 0.03;
+/** How far the page's on-screen size may drift before it is worth redrawing. */
+const REDRAW_CHANGE = 0.2;
 const NO_LINKS = 'That is all for this one.';
 
 interface Drawn {
@@ -31,7 +33,7 @@ const canvasTexture = (canvas: HTMLCanvasElement) => {
 };
 
 /** `pagePixels` is the page's height on screen, in device pixels. */
-export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face: number, u: number, v: number): string | null } {
+export function createPageArt(pagePixels: () => number): PageArt {
   const images = createImageCache(loadImage);
 
   const filler = (color?: string, spineOnLeft = true) => {
@@ -50,6 +52,7 @@ export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face
   let faces: Face[] = [];
   /** Oldest first. */
   let drawn: Drawn[] = [];
+  let drawnPx = 0;
 
   const blocksFor = (face: Face): LayoutBlock[] => {
     if (face.kind === 'content') return face.blocks;
@@ -80,6 +83,7 @@ export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face
 
   const draw = (index: number): Drawn => {
     const h = Math.min(Math.round(pagePixels()), MAX_PAGE_PX);
+    drawnPx = h;
     const canvas = document.createElement('canvas');
     canvas.height = h;
     canvas.width = Math.round((h * PAPER_W) / (BOOK.pageH - PAPER_MARGIN * 2));
@@ -102,6 +106,11 @@ export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face
     open(p, f) {
       project = p;
       faces = f;
+      // Fetch this book's screenshots now, so they are in hand by the time its pages open.
+      for (const face of f) {
+        if (face.kind !== 'content') continue;
+        for (const block of face.blocks) if (block.kind === 'image') images.want(block.src, () => {});
+      }
     },
     texture(index) {
       const face = faces[index];
@@ -118,6 +127,13 @@ export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face
       drawn.forEach(recycle);
       drawn = [];
       project = null;
+    },
+    resized() {
+      const now = Math.min(pagePixels(), MAX_PAGE_PX);
+      if (!drawn.length || Math.abs(now - drawnPx) / drawnPx <= REDRAW_CHANGE) return false;
+      drawn.forEach(recycle);
+      drawn = [];
+      return true;
     },
     linkAt(index, u, v) {
       const d = drawn.find((x) => x.face === index);
