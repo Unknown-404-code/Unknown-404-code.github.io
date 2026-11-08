@@ -179,7 +179,7 @@ async function boot() {
     const shown = singlePage ? BOOK.pageH / (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) : 0.85;
     return window.innerHeight * q.pixelRatio * shown;
   };
-  const reader = createBookReader(createPageArt(pagePixels), q.reducedMotion);
+  const reader = createBookReader(createPageArt(pagePixels, (texture) => renderer.initTexture(texture)), q.reducedMotion);
   const shelfScene = createShelfScene({
     camera,
     q,
@@ -253,10 +253,15 @@ async function boot() {
   // The composer renders into a render target, which uses different (linear, untone-mapped)
   // program variants than the screen: compile those, then draw one frame behind the loader so
   // the bloom passes and the shadow-depth program are built too.
+  // The page sheets join in just for this, so the first book opened doesn't stall on their shaders.
+  const pages = reader.object3D;
+  pages.traverse((o) => (o.visible = true));
+  scene.add(pages);
   renderer.setRenderTarget(post.composer.renderTarget1);
   await renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
   post.composer.render();
+  pages.removeFromParent();
   const compiledPrograms = renderer.info.programs?.length ?? 0;
 
   const loop = createLoop(renderer);

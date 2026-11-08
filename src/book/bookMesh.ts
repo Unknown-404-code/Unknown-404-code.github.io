@@ -9,6 +9,9 @@ import { spineFontPx } from './spineTitle';
 export const BOOK_FONT = '"Courier Prime", "Courier New", monospace';
 const COVER_T = 0.004;
 const GOLD = '#d8b25a';
+/** Box material slots, in three.js's face order: +x, -x, +y, -y, +z, -z. */
+const MINUS_X = 1;
+const PLUS_Z = 4;
 
 export interface BookMesh extends World {
   project: Project;
@@ -46,6 +49,26 @@ function leatherTexture(): THREE.CanvasTexture {
   return tex;
 }
 let sharedLeather: THREE.CanvasTexture | null = null;
+
+/**
+ * A box draws once per face when given a material per face. This keeps one face's triangles as
+ * their own group and folds the other five into one, so a titled box costs two draws, not six.
+ */
+function titledFace<T extends THREE.BufferGeometry>(geo: T, face: number): T {
+  const index = geo.index;
+  const at = (i: number) => (index ? index.getX(i) : i);
+  const rest: number[] = [];
+  const titled: number[] = [];
+  for (const g of geo.groups) {
+    const into = g.materialIndex === face ? titled : rest;
+    for (let i = g.start; i < g.start + g.count; i++) into.push(at(i));
+  }
+  geo.setIndex([...rest, ...titled]);
+  geo.clearGroups();
+  geo.addGroup(0, rest.length, 0);
+  geo.addGroup(rest.length, titled.length, 1);
+  return geo;
+}
 
 /** Tints leather with the book's colour and stamps gold on it. */
 function coverCanvas(w: number, h: number, color: string, stamp: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
@@ -124,6 +147,7 @@ export function createBookMesh(project: Project): BookMesh {
 
   const coverGeo = new RoundedBoxGeometry(W, H, COVER_T, 2, COVER_T * 0.45);
   coverGeo.translate(W / 2, 0, 0);
+  const frontGeo = titledFace(coverGeo.clone(), PLUS_Z);
 
   // Back cover stays still at the bottom of the book.
   const backCover = new THREE.Mesh(coverGeo, leather);
@@ -133,13 +157,13 @@ export function createBookMesh(project: Project): BookMesh {
 
   // Front cover swings on a hinge at the spine, sinking to back cover height as it opens.
   const hinge = new THREE.Group();
-  const frontCover = new THREE.Mesh(coverGeo, [leather, leather, leather, leather, frontMat, leather]);
+  const frontCover = new THREE.Mesh(frontGeo, [leather, frontMat]);
   hinge.add(frontCover);
   root.add(hinge);
 
-  const spineGeo = new THREE.BoxGeometry(COVER_T, H, T);
+  const spineGeo = titledFace(new THREE.BoxGeometry(COVER_T, H, T), MINUS_X);
   spineGeo.translate(-COVER_T / 2, 0, 0);
-  const spine = new THREE.Mesh(spineGeo, [leather, spineMat, leather, leather, leather, leather]);
+  const spine = new THREE.Mesh(spineGeo, [leather, spineMat]);
   root.add(spine);
 
   const paperMat = new THREE.MeshStandardMaterial({ color: '#cfc4a8', roughness: 0.95 });

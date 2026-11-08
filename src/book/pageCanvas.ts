@@ -103,7 +103,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, p: Placed, W: number, H: numbe
   ctx.save();
   ctx.translate(p.x * W, p.y * H);
   ctx.rotate((p.rot * Math.PI) / 180);
-  const fontPx = Math.max(h * 0.055, W * 0.022);
+  const fontPx = Math.max(h * 0.055, W * 0.032);
   if (state === 'failed') {
     softShadow(ctx, W);
     ctx.fillStyle = SCRAP[0];

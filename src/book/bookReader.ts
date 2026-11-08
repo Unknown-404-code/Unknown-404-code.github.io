@@ -23,6 +23,8 @@ export interface PageArt {
   blank: THREE.Texture;
   open(project: Project, faces: Face[]): void;
   texture(face: number): THREE.Texture;
+  /** Draws a page and uploads it now, so showing it later costs nothing. */
+  prepare(face: number): void;
   close(): void;
   linkAt(face: number, u: number, v: number): string | null;
   /** Drops pictures drawn for a very different screen size. True if any were dropped. */
@@ -30,6 +32,8 @@ export interface PageArt {
 }
 
 export interface BookReader {
+  /** Every page sheet, for compiling their shaders ahead of time. */
+  readonly object3D: THREE.Object3D;
   readonly busy: boolean;
   readonly spread: number;
   open(project: Project, book: BookMesh): void;
@@ -266,6 +270,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
   };
 
   return {
+    object3D: group,
     get busy() {
       return busy;
     },
@@ -279,6 +284,8 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
       group.scale.y = (target.height - PAPER_MARGIN * 2) / BOOK.pageH;
       target.object3D.add(group);
       side = 'left';
+      // The pages the flurry lands on, ready before it starts.
+      spreadFaces(firstSpread()).forEach((face) => art.prepare(face));
       showSpread(0);
       turners.forEach((t) => (t.object3D.visible = false));
       applyMix(0);

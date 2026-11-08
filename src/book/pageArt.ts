@@ -33,7 +33,7 @@ const canvasTexture = (canvas: HTMLCanvasElement) => {
 };
 
 /** `pagePixels` is the page's height on screen, in device pixels. */
-export function createPageArt(pagePixels: () => number): PageArt {
+export function createPageArt(pagePixels: () => number, upload: (texture: THREE.Texture) => void): PageArt {
   const images = createImageCache(loadImage);
 
   const filler = (color?: string, spineOnLeft = true) => {
@@ -111,6 +111,9 @@ export function createPageArt(pagePixels: () => number): PageArt {
         if (face.kind !== 'content') continue;
         for (const block of face.blocks) if (block.kind === 'image') images.want(block.src, () => {});
       }
+    },
+    prepare(index) {
+      upload(this.texture(index));
     },
     texture(index) {
       const face = faces[index];
