@@ -10,7 +10,10 @@ import { createRoom, ROOM } from './world/room';
 import { createBulb } from './world/bulb';
 import { createDust } from './world/dust';
 import { loadCrt } from './world/crt';
-import { loadBookcase, type Bookcase } from './world/bookcase';
+import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
+import { projects } from './config/projects';
+import { shelfSlots } from './book/bookPose';
+import { createBookMesh, type BookMesh } from './book/bookMesh';
 import { Terminal, type TerminalEffect } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
@@ -99,6 +102,16 @@ async function boot() {
     console.error(err);
   }
   loader.progress(0.85);
+
+  const books: BookMesh[] = bookcase ? projects.map(createBookMesh) : [];
+  const slots = shelfSlots(books.map((b) => b.thickness), PROJECT_SHELF.xMin, PROJECT_SHELF.xMax);
+  books.forEach((book, i) => {
+    // Spine out, standing on the board.
+    book.object3D.position.set(slots[i].x, PROJECT_SHELF.boardTopY + book.height / 2, PROJECT_SHELF.spineZ);
+    book.object3D.rotation.y = Math.PI / 2;
+    book.object3D.scale.z = slots[i].thickness / book.thickness;
+    scene.add(book.object3D);
+  });
 
   const projectsEntry = site.menu.find((m) => m.id === 'projects')!;
   const registerShelf = () => registerStation({ id: 'shelf', ...computeShelfPose(camera.aspect, camera.fov) });
@@ -245,7 +258,7 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, bookcase, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();

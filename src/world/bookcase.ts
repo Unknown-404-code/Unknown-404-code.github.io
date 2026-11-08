@@ -12,9 +12,9 @@ const PLACE = { x: 1.3, z: -1.79, rotationY: Math.PI };
 
 /**
  * The empty shelf reserved for project books, in room coordinates. The web hangs in its left part,
- * so xMin stops short of it.
+ * so xMin stops short of it; the frame's front edge hides anything past xMax.
  */
-export const PROJECT_SHELF = { boardTopY: 1.178, xMin: 1.24, xMax: 1.706, spineZ: -1.69, height: 0.3, depth: 0.22 } as const;
+export const PROJECT_SHELF = { boardTopY: 1.178, xMin: 1.24, xMax: 1.625, spineZ: -1.69, height: 0.3, depth: 0.22 } as const;
 
 export interface Bookcase extends World {
   deskWood: DeskWoodMaps;
