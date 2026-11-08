@@ -94,7 +94,7 @@ All durations live in `src/config/timings.ts`.
 
 **Reading.** The book fills about 85% of the limiting viewport dimension. Drag from a corner region (the outer 18% of a page's width) and the sheet follows the pointer, then finishes or falls back on release according to progress and flick speed. A click elsewhere on a side, or an arrow key, plays a full turn. Turning stops at the first and last spreads. The last spread holds the project's links as clickable scraps. In portrait viewports, the book shows one page at a time by shifting sideways after each page.
 
-**Going back.** Esc, a quiet "back" button or a click outside the book closes it and returns it to its slot. From the shelf, the same controls fly back to the terminal, with typing focused again.
+**Going back.** Esc, a quiet "back" button or a click outside the book closes it and returns it to its slot. From the shelf, Esc or the button flies back to the terminal, with typing focused again. A click on empty space at the shelf does nothing, so a missed click on a book doesn't send the visitor away.
 
 **Reduced motion.** No flight, flurry or curl. The camera cuts through the existing fade; the book fades in open at its first page; pages change with a short cross-fade.
 
@@ -114,7 +114,7 @@ Canvas height is the page's on-screen pixel height, capped at 2048. Only visible
 
 ## 7. Lighting and shadows
 
-- **Reading mix:** page materials blend from room-lit to their own steady, gently shaded look as the book arrives, via a `uReadingMix` uniform. The room dims to about 60% of bulb level at the same time. No light is added, so nothing recompiles.
+- **Reading mix:** page materials blend from room-lit to their own steady, gently shaded look as the book arrives, by trading the material's lit colour for emissive output of the same page texture. The room dims to about 60% of bulb level at the same time. No light is added, so nothing recompiles.
 - **Colour:** `OutputPass` applies ACES to everything, which shifts colours. Tune the paper and compensate screenshots while testing with real images. Paper must stay below the bloom threshold of 1.8.
 - **Shadows:** the frozen bulb shadow map refreshes only while a book is moving near the shelf (high tier). The low tier adds a blob under the bookcase.
 - **Compile:** bookcase, book and page materials are in the scene before the existing `compileAsync` so the first interaction does not stall.
@@ -126,6 +126,11 @@ Canvas height is the page's on-screen pixel height, capped at 2048. Only visible
 | `src/config/projects.ts` | **The file the user edits:** title, cover, text scraps, screenshots, links |
 | `src/config/timings.ts` | Every duration above |
 | `src/world/bookcase.ts` | Loads and unpacks `bookshelf.bin`, places it, fixes the web material, exposes desk wood maps |
+| `src/world/plankUVs.ts`, `src/world/shelfPack.ts` | Pure: desk plank UVs; pack and unpack bytes |
+| `src/book/bookPages.ts`, `src/book/spineTitle.ts` | Pure: faces and spreads; title fit on a spine |
+| `src/book/bookReader.ts` | Sheet pool, page textures, current spread, turn timelines |
+| `src/shelf/shelfScene.ts` | Applies flow effects: timelines, room dimming, shadows |
+| `src/ui/back.ts` | The "back" button |
 | `src/book/bookMesh.ts` | Covers, spine, page blocks |
 | `src/book/pageLeaf.ts` | Bending sheet and shader |
 | `src/book/pageLayout.ts` | Pure: blocks to placed rectangles |
