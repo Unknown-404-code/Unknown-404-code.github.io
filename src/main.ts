@@ -14,6 +14,8 @@ import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
 import { shelfSlots } from './book/bookPose';
 import { createBookMesh, type BookMesh } from './book/bookMesh';
+import { createBookReader } from './book/bookReader';
+import { createPageArt } from './book/pageArt';
 import { createShelfFlow } from './shelf/shelfFlow';
 import { createShelfScene } from './shelf/shelfScene';
 import { attachShelfInput } from './shelf/shelfInput';
@@ -170,11 +172,13 @@ async function boot() {
   }
   // Left to right on screen; the shelf packs project order from the right.
   const shelfFlow = createShelfFlow([...books].reverse().map((b) => b.project.id));
+  const reader = createBookReader(createPageArt(), q.reducedMotion);
   const shelfScene = createShelfScene({
     camera,
     q,
     books,
     flow: shelfFlow,
+    reader,
     fade: $('#fade'),
     setDim(a) {
       bulb.setLevel(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
@@ -183,6 +187,8 @@ async function boot() {
     },
     onLeave: leaveShelf,
     onState(state) {
+      // Page drags must not scroll or zoom on a phone.
+      renderer.domElement.style.touchAction = state === 'left' ? '' : 'none';
       if (state === 'left') back.hide();
       else back.show(state === 'browsing' || state === 'hovering' ? 'back to terminal' : 'close book');
     },
@@ -193,6 +199,7 @@ async function boot() {
     books,
     flow: shelfFlow,
     scene: shelfScene,
+    reader,
     active: () => director.state === 'shelf',
   });
 
@@ -291,7 +298,7 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { gsap, shelfFlow, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();

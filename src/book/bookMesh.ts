@@ -3,13 +3,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Project } from '../config/projects';
 import { disposeTree, type World } from '../world/types';
 import { BOOK } from './bookPose';
+import { PAPER_MARGIN, PAPER_W } from './pageLeaf';
 import { spineFontPx } from './spineTitle';
 
 export const BOOK_FONT = '"Courier Prime", "Courier New", monospace';
 const COVER_T = 0.004;
 const GOLD = '#d8b25a';
-/** The paper block stops short of the covers' outer edges. */
-const INSET = 0.004;
 
 export interface BookMesh extends World {
   project: Project;
@@ -70,8 +69,8 @@ export function createBookMesh(project: Project): BookMesh {
   const H = project.cover.height ?? BOOK.pageH;
   const T = project.cover.thickness ?? (BOOK.minThick + BOOK.maxThick) / 2;
   const W = BOOK.pageW;
-  const paperH = H - INSET * 2;
-  const paperW = W - INSET;
+  const paperH = H - PAPER_MARGIN * 2;
+  const paperW = PAPER_W;
   const paperDepth = T - COVER_T * 2;
 
   const root = new THREE.Group();
