@@ -19,3 +19,17 @@ export function shelfSlots(thicknesses: number[], xMin: number, xMax: number): {
     return slot;
   });
 }
+
+/** How far from the camera the open book sits so it fills `fill` of the limiting viewport side. */
+export function computeReadingPose(
+  aspect: number,
+  fovDeg: number,
+  pageW: number,
+  pageH: number,
+  fill = 0.85,
+): { distance: number; singlePage: boolean } {
+  const singlePage = aspect < 1;
+  const width = singlePage ? pageW : pageW * 2;
+  const tanHalf = Math.tan((fovDeg * Math.PI) / 180 / 2);
+  return { distance: Math.max(pageH / fill / 2 / tanHalf, width / fill / 2 / (tanHalf * aspect)), singlePage };
+}

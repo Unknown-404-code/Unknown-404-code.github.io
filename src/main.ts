@@ -14,6 +14,9 @@ import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
 import { shelfSlots } from './book/bookPose';
 import { createBookMesh, type BookMesh } from './book/bookMesh';
+import { createShelfFlow } from './shelf/shelfFlow';
+import { createShelfScene } from './shelf/shelfScene';
+import { attachShelfInput } from './shelf/shelfInput';
 import { Terminal, type TerminalEffect } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
@@ -32,6 +35,8 @@ import { hideFallback } from './ui/fallback';
 
 /** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
 const AMBIENT = { room: 0.02, shelf: 0.5 };
+/** How far the room falls away while a book is open. */
+const READING_DIM = { bulb: 0.6, ambient: 0.4 };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -150,19 +155,46 @@ async function boot() {
   const post = createComposer(renderer, scene, camera, q);
 
   // ── the shelf ──────────────────────────────────────────
-  const back = createBackButton($('#back'), () => leaveShelf());
+  const back = createBackButton($('#back'), () => shelfInput.back());
   const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
   function goToShelf() {
+    if (director.state === 'shelf') return;
     fillRoom(AMBIENT.shelf, timings.flyToShelf);
     void director.goTo('shelf', { duration: timings.flyToShelf }).then(() => {
-      if (director.state === 'shelf') back.show('back to terminal');
+      if (director.state === 'shelf') shelfScene.dispatch({ type: 'enter' });
     });
   }
   function leaveShelf() {
-    back.hide();
     fillRoom(AMBIENT.room, timings.flyToTerminal);
     void director.goTo('terminal', { duration: timings.flyToTerminal });
   }
+  // Left to right on screen; the shelf packs project order from the right.
+  const shelfFlow = createShelfFlow([...books].reverse().map((b) => b.project.id));
+  const shelfScene = createShelfScene({
+    camera,
+    q,
+    books,
+    flow: shelfFlow,
+    fade: $('#fade'),
+    setDim(a) {
+      bulb.setLevel(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
+      dust.setLevel(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
+      ambient.intensity = AMBIENT.shelf * THREE.MathUtils.lerp(1, READING_DIM.ambient, a);
+    },
+    onLeave: leaveShelf,
+    onState(state) {
+      if (state === 'left') back.hide();
+      else back.show(state === 'browsing' || state === 'hovering' ? 'back to terminal' : 'close book');
+    },
+  });
+  const shelfInput = attachShelfInput({
+    canvas: renderer.domElement,
+    camera,
+    books,
+    flow: shelfFlow,
+    scene: shelfScene,
+    active: () => director.state === 'shelf',
+  });
 
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
@@ -236,6 +268,7 @@ async function boot() {
     crtMat.uniforms.uScanlines.value = g.rows * 7;
     if (bookcase) registerShelf();
     director.reframe();
+    shelfScene.reframe();
   });
   window.addEventListener('pointermove', (e) => {
     director.setPointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
@@ -258,7 +291,7 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  Object.assign(window, { __debug: { gsap, shelfFlow, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();
