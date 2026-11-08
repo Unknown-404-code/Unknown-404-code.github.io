@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { createDirector, type DirectorOptions } from '../src/camera/director';
 import { detectQuality } from '../src/config/quality';
+import { registerStation } from '../src/config/stations';
 
 const screen = { center: { x: 0, y: 1.1, z: -1.45 }, normal: { x: 0, y: 0, z: 1 }, width: 0.27, height: 0.22 };
 
 function make(reducedMotion = false) {
   const camera = new THREE.PerspectiveCamera(40, 16 / 10, 0.05, 20);
   const q = detectQuality({ dpr: 1, coarsePointer: false, minSide: 900, reducedMotion });
-  const calls = { boot: 0, finish: 0, ready: 0, light: [] as number[], power: [] as number[] };
+  const calls = { boot: 0, finish: 0, ready: 0, returned: 0, light: [] as number[], power: [] as number[] };
   const o: DirectorOptions = {
     camera,
     q,
@@ -21,6 +22,7 @@ function make(reducedMotion = false) {
     bootTerminal: () => calls.boot++,
     finishTerminal: () => calls.finish++,
     onTerminalReady: () => calls.ready++,
+    onTerminalReturn: () => calls.returned++,
     fade: { style: {} } as unknown as HTMLElement,
   };
   return { director: createDirector(o), camera, calls };
@@ -36,8 +38,91 @@ function advance(seconds: number) {
   }
 }
 
+const SHELF = { id: 'shelf', position: { x: 1.3, y: 1.33, z: -0.87 }, lookAt: { x: 1.3, y: 1.33, z: -1.69 } };
+
 describe('director', () => {
   gsap.ticker.lagSmoothing(0);
+  registerStation(SHELF);
+
+  it('flies to the shelf and ignores another goTo while moving', () => {
+    const { director, camera } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 2.8 });
+    void director.goTo('terminal');
+    expect(director.state).toBe('moving');
+    advance(3);
+    expect(director.state).toBe('shelf');
+    expect(camera.position.x).toBeCloseTo(1.3);
+    expect(camera.position.z).toBeCloseTo(-0.87);
+  });
+
+  it('takes the requested duration', () => {
+    const { director } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 2.8 });
+    advance(1);
+    expect(director.state).toBe('moving');
+    advance(2);
+    expect(director.state).toBe('shelf');
+  });
+
+  it('swings off the straight line on the way', () => {
+    const { director, camera } = make();
+    director.skip();
+    const start = camera.position.clone();
+    void director.goTo('shelf', { duration: 2 });
+    advance(1);
+    const end = new THREE.Vector3(SHELF.position.x, SHELF.position.y, SHELF.position.z);
+    const line = new THREE.Line3(start, end).closestPointToPoint(camera.position, true, new THREE.Vector3());
+    expect(line.distanceTo(camera.position)).toBeGreaterThan(0.01);
+  });
+
+  it('returning to the terminal calls onTerminalReturn once', () => {
+    const { director, calls } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 1 });
+    advance(1.2);
+    expect(calls.returned).toBe(0);
+    void director.goTo('terminal', { duration: 1 });
+    advance(1.2);
+    expect(director.state).toBe('terminal');
+    expect(calls.returned).toBe(1);
+  });
+
+  it('parallax works around the shelf station', () => {
+    const { director, camera } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 0.5 });
+    advance(0.7);
+    director.setPointer(1, 0);
+    for (let i = 0; i < 120; i++) director.update(1 / 30);
+    expect(camera.position.x - SHELF.position.x).toBeGreaterThan(0.005);
+    expect(camera.position.x - SHELF.position.x).toBeLessThanOrEqual(0.015);
+    expect(camera.position.z).toBeCloseTo(SHELF.position.z);
+  });
+
+  it('reframe re-places the camera at the shelf station', () => {
+    const { director, camera } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 0.5 });
+    advance(0.7);
+    registerStation({ ...SHELF, position: { ...SHELF.position, z: 1.1 } });
+    director.reframe();
+    expect(camera.position.z).toBeCloseTo(1.1);
+    registerStation(SHELF);
+  });
+
+  it('reduced motion moves through the fade, never along a path', () => {
+    const { director, camera } = make(true);
+    director.skip();
+    const z = camera.position.z;
+    void director.goTo('shelf', { duration: 2.8 });
+    advance(0.15);
+    expect(camera.position.z).toBeCloseTo(z);
+    advance(0.5);
+    expect(director.state).toBe('shelf');
+    expect(camera.position.z).toBeCloseTo(SHELF.position.z);
+  });
 
   it('full intro starts at the doorway in the dark and ends at the terminal', () => {
     const { director, camera, calls } = make();

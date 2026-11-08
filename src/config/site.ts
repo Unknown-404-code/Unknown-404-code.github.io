@@ -41,7 +41,7 @@ export const site: SiteContent = {
   tagline: '[YOUR TAGLINE]',
   prompt: 'C:\\>',
   menu: [
-    { id: 'projects', label: 'projects', comingSoon: soon('projects') },
+    { id: 'projects', label: 'projects', station: 'shelf', comingSoon: 'Walking over to the bookshelf...' },
     { id: 'certifications', label: 'certifications', comingSoon: soon('certifications') },
     { id: 'about', label: 'about', comingSoon: soon('about') },
     { id: 'contact', label: 'contact', comingSoon: soon('contact') },

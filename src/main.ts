@@ -1,5 +1,6 @@
 import './styles/main.css';
 import * as THREE from 'three';
+import gsap from 'gsap';
 import { chooseGrid, detectQuality, readDeviceInfo } from './config/quality';
 import { site } from './config/site';
 import { createRenderer } from './core/renderer';
@@ -15,14 +16,19 @@ import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
 import { attachScreenInput } from './screen/screenInput';
 import { createDirector } from './camera/director';
-import { terminalFill } from './camera/framing';
-import { stations } from './config/stations';
+import { computeShelfPose, terminalFill } from './camera/framing';
+import { registerStation, stations } from './config/stations';
+import { timings } from './config/timings';
+import { createBackButton } from './ui/back';
 import { createLoader } from './ui/loader';
 import { showFallback } from './ui/fallback';
 import { createSkip } from './ui/skip';
 import { createA11yMirror } from './ui/a11yMirror';
 import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
+
+/** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
+const AMBIENT = { room: 0.02, shelf: 0.5 };
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
@@ -67,7 +73,8 @@ async function boot() {
   const room = createRoom(q);
   const bulb = createBulb(q, { ceilingY: ROOM.height, hangY: 1.95, x: 0, z: room.deskCenter.z + 0.3, floorY: room.deskTopY });
   const dust = createDust(q, bulb.cone);
-  scene.add(room.object3D, bulb.object3D, dust.object3D, new THREE.AmbientLight('#ffffff', 0.02));
+  const ambient = new THREE.AmbientLight('#ffd9b0', AMBIENT.room);
+  scene.add(room.object3D, bulb.object3D, dust.object3D, ambient);
 
   const fontReady = document.fonts.load('16px VGA').catch(() => undefined);
   let crt: Awaited<ReturnType<typeof loadCrt>>;
@@ -92,6 +99,14 @@ async function boot() {
     console.error(err);
   }
   loader.progress(0.85);
+
+  const projectsEntry = site.menu.find((m) => m.id === 'projects')!;
+  const registerShelf = () => registerStation({ id: 'shelf', ...computeShelfPose(camera.aspect, camera.fov) });
+  if (bookcase) registerShelf();
+  else {
+    projectsEntry.station = undefined;
+    projectsEntry.comingSoon = 'The bookshelf is out of reach right now. Type classic to read about my projects.';
+  }
   await fontReady;
   loader.progress(0.92);
 
@@ -103,7 +118,8 @@ async function boot() {
     terminal.run(id);
   });
   const onEffect = (e: TerminalEffect) => {
-    if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
+    if (e.type === 'goto' && e.station === 'shelf') goToShelf();
+    else if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
   };
@@ -119,6 +135,21 @@ async function boot() {
   const SCREEN_GLOW_CD = 0.06;
 
   const post = createComposer(renderer, scene, camera, q);
+
+  // ── the shelf ──────────────────────────────────────────
+  const back = createBackButton($('#back'), () => leaveShelf());
+  const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
+  function goToShelf() {
+    fillRoom(AMBIENT.shelf, timings.flyToShelf);
+    void director.goTo('shelf', { duration: timings.flyToShelf }).then(() => {
+      if (director.state === 'shelf') back.show('back to terminal');
+    });
+  }
+  function leaveShelf() {
+    back.hide();
+    fillRoom(AMBIENT.room, timings.flyToTerminal);
+    void director.goTo('terminal', { duration: timings.flyToTerminal });
+  }
 
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
@@ -151,6 +182,7 @@ async function boot() {
       bulb.freezeShadows();
       screenInput.focus();
     },
+    onTerminalReturn: () => screenInput.focus(),
     fade: $('#fade'),
   });
 
@@ -189,6 +221,7 @@ async function boot() {
     const g = chooseGrid(w, h, crt.screenInfo.aspect, terminalFill(w / h));
     terminal.resize(g.cols, g.rows);
     crtMat.uniforms.uScanlines.value = g.rows * 7;
+    if (bookcase) registerShelf();
     director.reframe();
   });
   window.addEventListener('pointermove', (e) => {

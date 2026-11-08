@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTerminalPose } from '../src/camera/framing';
+import { computeShelfPose, computeTerminalPose } from '../src/camera/framing';
 
 const screen = { center: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 0, z: 1 }, width: 0.3, height: 0.25 };
 const dist = (p: { x: number; y: number; z: number }) => Math.hypot(p.x - 0, p.y - 1, p.z - 0);
@@ -49,5 +49,19 @@ describe('terminalFill', () => {
     const near = computeTerminalPose(screen, 1.6, 40, 0.96);
     const far = computeTerminalPose(screen, 1.6, 40, 0.78);
     expect(dist(far.position)).toBeGreaterThan(dist(near.position));
+  });
+});
+
+describe('computeShelfPose', () => {
+  it('landscape shows the whole shelf opening, centred on the bookcase', () => {
+    const p = computeShelfPose(1.6, 40);
+    expect(p.lookAt).toEqual({ x: 1.3, y: 1.33, z: -1.69 });
+    expect(p.position.x).toBeCloseTo(1.3);
+    expect(p.position.z).toBeCloseTo(-1.69 + 0.82, 1);
+  });
+  it('portrait centres on the project books and stays in the room', () => {
+    const p = computeShelfPose(0.46, 40);
+    expect(p.lookAt.x).toBeCloseTo(1.47);
+    expect(p.position.z).toBeLessThan(2);
   });
 });

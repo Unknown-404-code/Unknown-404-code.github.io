@@ -155,7 +155,8 @@ body {
 }
 
 /* Skip intro: quiet until you look for it. */
-#skip {
+#skip,
+#back {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));

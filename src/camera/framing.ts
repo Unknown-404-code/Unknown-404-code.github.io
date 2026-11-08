@@ -23,6 +23,25 @@ export function terminalFill(aspect: number): number {
 }
 
 /**
+ * At the shelf: the whole opening on landscape, just the project books on portrait, where the
+ * opening would come out too small to read a spine.
+ */
+export function computeShelfPose(aspect: number, fovDeg: number): { position: Vector3Like; lookAt: Vector3Like } {
+  const portrait = aspect < 1;
+  return computeTerminalPose(
+    {
+      center: { x: portrait ? 1.47 : 1.3, y: 1.33, z: -1.69 },
+      normal: { x: 0, y: 0, z: 1 },
+      width: portrait ? 0.55 : 0.95,
+      height: 0.6,
+    },
+    aspect,
+    fovDeg,
+    1,
+  );
+}
+
+/**
  * Places the camera on the screen's normal at the distance where the screen
  * (shrunk by `fill`) exactly fits the view: width-limited on portrait, height-limited on landscape.
  */

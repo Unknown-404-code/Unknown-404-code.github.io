@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import type { Quality } from '../config/quality';
 import { registerStation, stations, type Station } from '../config/stations';
+import { timings } from '../config/timings';
 import { computeTerminalPose, terminalFill, type ScreenFrame } from './framing';
 
 export interface DirectorOptions {
@@ -19,17 +20,19 @@ export interface DirectorOptions {
   /** Fast-forwards the boot text (Skip). */
   finishTerminal(): void;
   onTerminalReady(): void;
+  /** The camera has flown back to the terminal from elsewhere in the room. */
+  onTerminalReturn(): void;
   /** Black overlay used for the reduced-motion cut. */
   fade: HTMLElement;
 }
 
-export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving';
+export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving' | 'shelf';
 
 export interface Director {
   readonly state: DirectorState;
   playIntro(): void;
   skip(): void;
-  goTo(id: string): Promise<void>;
+  goTo(id: string, opts?: { duration?: number }): Promise<void>;
   update(dt: number): void;
   setPointer(nx: number, ny: number): void;
   reframe(): void;
@@ -45,6 +48,10 @@ const FLICKER: [level: number, hold: number][] = [
   [0, 0.28],
 ];
 
+const DEFAULT_FLIGHT = 1.6;
+/** A flight bows up and toward the room, so it reads as walking over rather than sliding. */
+const SWING = new THREE.Vector3(0, 0.06, 0.12);
+
 export function createDirector(o: DirectorOptions): Director {
   const { camera, q } = o;
   const look = new THREE.Vector3();
@@ -54,6 +61,8 @@ export function createDirector(o: DirectorOptions): Director {
   let state: DirectorState = 'idle';
   let tl: gsap.core.Timeline | null = null;
   let ready = false;
+  /** Where parallax orbits. */
+  let current = 'terminal';
 
   const terminalStation = (): Station => {
     const pose = computeTerminalPose(o.screen, camera.aspect, camera.fov, terminalFill(camera.aspect));
@@ -160,39 +169,51 @@ export function createDirector(o: DirectorOptions): Director {
       o.finishTerminal();
     },
 
-    goTo(id) {
+    goTo(id, opts = {}) {
       const s = id === 'terminal' ? terminalStation() : stations[id];
-      if (!s || state === 'intro') return Promise.resolve();
+      if (!s || state === 'intro' || state === 'moving') return Promise.resolve();
       state = 'moving';
-      const lookFrom = look.clone();
-      const p = { t: 0 };
-      const start = camera.position.clone();
-      const end = new THREE.Vector3(s.position.x, s.position.y, s.position.z);
-      const lookTo = new THREE.Vector3(s.lookAt.x, s.lookAt.y, s.lookAt.z);
       return new Promise((resolve) => {
+        const finish = () => {
+          current = id;
+          state = id === 'terminal' ? 'terminal' : id === 'shelf' ? 'shelf' : 'idle';
+          if (id === 'terminal') o.onTerminalReturn();
+          resolve();
+        };
+        if (q.reducedMotion) {
+          gsap
+            .timeline({ onComplete: finish })
+            .to(o.fade, { opacity: 1, duration: timings.reducedFade })
+            .call(() => place(s))
+            .to(o.fade, { opacity: 0, duration: timings.reducedFade });
+          return;
+        }
+        const lookFrom = look.clone();
+        const lookTo = new THREE.Vector3(s.lookAt.x, s.lookAt.y, s.lookAt.z);
+        const start = camera.position.clone();
+        const end = new THREE.Vector3(s.position.x, s.position.y, s.position.z);
+        const curve = new THREE.CatmullRomCurve3([start, start.clone().lerp(end, 0.5).add(SWING), end]);
+        const p = { t: 0 };
         gsap.to(p, {
           t: 1,
-          duration: q.reducedMotion ? 0.01 : 1.6,
+          duration: opts.duration ?? DEFAULT_FLIGHT,
           ease: 'power2.inOut',
           onUpdate() {
-            camera.position.lerpVectors(start, end, p.t);
+            curve.getPoint(p.t, camera.position);
             look.lerpVectors(lookFrom, lookTo, p.t);
             camera.lookAt(look);
           },
-          onComplete() {
-            state = id === 'terminal' ? 'terminal' : 'idle';
-            resolve();
-          },
+          onComplete: finish,
         });
       });
     },
 
     update(dt) {
-      if (state !== 'terminal' || !q.parallax) return;
+      if ((state !== 'terminal' && state !== 'shelf') || !q.parallax) return;
       const k = 1 - Math.exp(-dt * 4);
       parallax.x += (parallax.tx - parallax.x) * k;
       parallax.y += (parallax.ty - parallax.y) * k;
-      const s = stations.terminal;
+      const s = stations[current];
       v.set(s.position.x + parallax.x * 0.015, s.position.y + parallax.y * 0.01, s.position.z);
       camera.position.copy(v);
       camera.lookAt(look);
@@ -206,6 +227,7 @@ export function createDirector(o: DirectorOptions): Director {
     reframe() {
       registerStation(terminalStation());
       if (state === 'terminal') place(stations.terminal);
+      if (state === 'shelf') place(stations.shelf);
     },
   };
 }
