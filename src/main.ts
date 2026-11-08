@@ -310,7 +310,8 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  // Development only: the shipped site must not hand out the parsed bookcase model.
+  if (import.meta.env.DEV) Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();

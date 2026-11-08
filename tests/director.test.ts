@@ -112,6 +112,43 @@ describe('director', () => {
     registerStation(SHELF);
   });
 
+  it('a resize during a flight lands on the new pose', () => {
+    const { director, camera } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 1 });
+    advance(0.5);
+    registerStation({ ...SHELF, position: { ...SHELF.position, z: 1.1 } });
+    director.reframe();
+    advance(0.7);
+    expect(director.state).toBe('shelf');
+    expect(camera.position.z).toBeCloseTo(1.1);
+    registerStation(SHELF);
+  });
+
+  it('a resize during a reduced-motion flight lands on the new pose', () => {
+    const { director, camera } = make(true);
+    director.skip();
+    void director.goTo('shelf');
+    advance(0.1);
+    registerStation({ ...SHELF, position: { ...SHELF.position, z: 1.1 } });
+    advance(0.6);
+    expect(camera.position.z).toBeCloseTo(1.1);
+    registerStation(SHELF);
+  });
+
+  it('flying home after a rotation frames the terminal for the new shape', () => {
+    const { director, camera } = make();
+    director.skip();
+    void director.goTo('shelf', { duration: 0.5 });
+    advance(0.7);
+    void director.goTo('terminal', { duration: 1 });
+    advance(0.5);
+    camera.aspect = 0.46;
+    camera.updateProjectionMatrix();
+    advance(0.7);
+    expect(camera.position.z).toBeGreaterThan(-0.7); // portrait needs far more distance
+  });
+
   it('reduced motion moves through the fade, never along a path', () => {
     const { director, camera } = make(true);
     director.skip();

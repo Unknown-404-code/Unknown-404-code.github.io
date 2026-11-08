@@ -35,7 +35,21 @@ const MIN_SCALE = 0.55;
 const SCALE_STEP = 0.05;
 const MARGIN = 0.04;
 const MIN_GAP = 0.012;
+/** How much of a text block's fair share of the page to try, when text has to be cut. */
+const CUT_STEPS = [0.94, 0.85, 0.75, 0.6, 0.45];
 const TILT = { min: 1.5, max: 6 };
+/** Crowded pages tilt less, because a tilted block needs more height. */
+const tiltLimit = (blocks: number) => (blocks >= 8 ? 2 : blocks >= 5 ? 3.5 : TILT.max);
+/** A photo's white border, as a share of its shorter side. */
+const PHOTO_BORDER = 0.05;
+const CAPTION_SHARE = 0.11;
+
+/** The window a photo shows through, inside its border and above any caption. */
+export function photoWindow(w: number, h: number, hasCaption: boolean): { border: number; w: number; h: number; captionH: number } {
+  const border = Math.min(w, h) * PHOTO_BORDER;
+  const captionH = hasCaption ? h * CAPTION_SHARE : 0;
+  return { border, w: w - border * 2, h: h - border * 2 - captionH, captionH };
+}
 
 function seededRandom(seed: string): () => number {
   let h = 2166136261;
@@ -120,7 +134,7 @@ export function layoutFace(
     const sign = random() < 0.5 ? -1 : 1;
     return {
       block,
-      rot: sign * pick(TILT.min, TILT.max),
+      rot: sign * pick(TILT.min, tiltLimit(blocks.length)),
       widthShare: block.kind === 'image' ? pick(0.62, 0.8) : pick(0.72, 0.8),
       side: random(),
     };
@@ -129,7 +143,7 @@ export function layoutFace(
 
   const extentY = (s: Sized, rot: number) => {
     const r = (Math.abs(rot) * Math.PI) / 180;
-    return s.h * Math.cos(r) + (s.w * Math.sin(r)) / pageAspect;
+    return s.h * Math.cos(r) + s.w * Math.sin(r) * pageAspect;
   };
   const extentX = (s: Sized, rot: number) => {
     const r = (Math.abs(rot) * Math.PI) / 180;
@@ -167,12 +181,16 @@ export function layoutFace(
     const imageScale = imageTotal > imageRoom ? imageRoom / imageTotal : 1;
     const textRoom = room - Math.min(imageTotal, imageRoom);
     const textTotal = totalOf(sized) - imageTotal;
-    sized = sized.map((s, i) => {
-      const p = free[i];
-      if (p.block.kind === 'image') return { w: s.w * imageScale, h: s.h * imageScale };
-      const share = (extentY(s, p.rot) / textTotal) * textRoom * size.h;
-      return sizeText(textOf(p.block), p.widthShare * size.w, size.basePx * MIN_SCALE, share * 0.94, size);
-    });
+    const natural = sized;
+    for (const fit of CUT_STEPS) {
+      sized = natural.map((s, i) => {
+        const p = free[i];
+        if (p.block.kind === 'image') return { w: s.w * imageScale, h: s.h * imageScale };
+        const share = (extentY(s, p.rot) / textTotal) * textRoom * size.h;
+        return sizeText(textOf(p.block), p.widthShare * size.w, size.basePx * MIN_SCALE, share * fit, size);
+      });
+      if (totalOf(sized) <= room) break;
+    }
   }
 
   // Stack down the page with uneven gaps, each block pushed to a different side.

@@ -35,6 +35,7 @@ export interface BookReader {
   /** Every page sheet, for compiling their shaders ahead of time. */
   readonly object3D: THREE.Object3D;
   readonly busy: boolean;
+  readonly flurrying: boolean;
   readonly spread: number;
   open(project: Project, book: BookMesh): void;
   /** Flips the filler leaves, each slower than the last. Resolves on the first spread. */
@@ -273,6 +274,9 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     object3D: group,
     get busy() {
       return busy;
+    },
+    get flurrying() {
+      return flurryTl !== null;
     },
     get spread() {
       return spread;

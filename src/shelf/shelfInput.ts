@@ -7,10 +7,20 @@ import type { ShelfFlow } from './shelfFlow';
 import type { ShelfScene } from './shelfScene';
 
 const KEYS = new Set(['Escape', 'ArrowLeft', 'ArrowRight', 'Enter']);
+const ACTIVATES_ON_ENTER = new Set(['BUTTON', 'A']);
 
-/** Keys belong to an open dialog first: Esc there closes the dialog and nothing else. */
-export function shouldHandleKey(key: string, dialogOpen: boolean): boolean {
-  return !dialogOpen && KEYS.has(key);
+/**
+ * Keys belong to an open dialog first: Esc there closes the dialog and nothing else. Enter also
+ * belongs to a focused button or link. The terminal's hidden input keeps focus here and doesn't count.
+ */
+export function shouldHandleKey(key: string, dialogOpen: boolean, focusedTag = ''): boolean {
+  if (dialogOpen || !KEYS.has(key)) return false;
+  return !(key === 'Enter' && ACTIVATES_ON_ENTER.has(focusedTag));
+}
+
+/** A click jumps ahead only during the page flurry, so a double-click doesn't skip the flight. */
+export function shouldClickSkip(state: string, flurrying: boolean): boolean {
+  return state === 'taking' && flurrying;
 }
 
 export interface ShelfInputOptions {
@@ -78,16 +88,26 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
   const browsing = () => flow.state === 'browsing' || flow.state === 'hovering';
 
   let dragging = false;
+  let dragPointer = -1;
+  /** Finishes the page under the pointer: on release, or when the system takes the pointer away. */
+  const endDrag = (e: PointerEvent) => {
+    if (!dragging || e.pointerId !== dragPointer) return;
+    dragging = false;
+    downAt = null;
+    reader.dragEnd();
+  };
   const onMove = (e: PointerEvent) => {
-    if (!o.active()) return;
+    if (!o.active() || (dragging && e.pointerId !== dragPointer)) return;
     if (flow.state === 'reading') {
       const at = onBook(e);
       if (!at) return;
       const moved = downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > CLICK_SLOP;
       if (downAt && moved && !dragging && !pendingClickOnly) {
         dragging = reader.dragStart(pressX, at.y);
-        if (dragging) canvas.setPointerCapture(e.pointerId);
-        else pendingClickOnly = true;
+        if (dragging) {
+          dragPointer = e.pointerId;
+          canvas.setPointerCapture(e.pointerId);
+        } else pendingClickOnly = true;
       }
       if (dragging) reader.dragMove(at.x, at.y);
       else if (e.pointerType !== 'touch') {
@@ -105,15 +125,14 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
   let pressX = 0;
   let pendingClickOnly = false;
   const onDown = (e: PointerEvent) => {
+    if (dragging) return; // a second finger
     downAt = o.active() ? { x: e.clientX, y: e.clientY } : null;
     pendingClickOnly = false;
     if (downAt && flow.state === 'reading') pressX = onBook(e)?.x ?? 0;
   };
   const onUp = (e: PointerEvent) => {
     if (dragging) {
-      dragging = false;
-      downAt = null;
-      reader.dragEnd();
+      endDrag(e);
       return;
     }
     if (!o.active() || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > CLICK_SLOP) return;
@@ -132,13 +151,14 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
       const pastEdge = !at || Math.abs(at.y) > scene.readingBook()!.height / 2;
       if (!pastEdge && reader.singlePage) reader.turn(ndc.x >= 0 ? 1 : -1);
       else if (pastEdge || !reader.clickAt(at.x)) back();
-    } else if (flow.state === 'taking') {
-      scene.dispatch({ type: 'back' }); // a click during the flurry jumps ahead
+    } else if (shouldClickSkip(flow.state, reader.flurrying)) {
+      scene.dispatch({ type: 'back' });
     }
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (!o.active() || !shouldHandleKey(e.key, !!document.querySelector('dialog[open]'))) return;
+    const focused = (e.target as Element | null)?.tagName;
+    if (!o.active() || !shouldHandleKey(e.key, !!document.querySelector('dialog[open]'), focused)) return;
     if (e.key === 'Escape') back();
     else if (browsing() && e.key === 'Enter') scene.dispatch({ type: 'confirm' });
     else if (browsing() && e.key !== 'Enter') scene.dispatch({ type: 'focusStep', dir: e.key === 'ArrowRight' ? 1 : -1 });
@@ -150,6 +170,8 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
   window.addEventListener('keydown', onKey);
 
   return {
@@ -158,6 +180,8 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', endDrag);
+      canvas.removeEventListener('lostpointercapture', endDrag);
       window.removeEventListener('keydown', onKey);
     },
   };

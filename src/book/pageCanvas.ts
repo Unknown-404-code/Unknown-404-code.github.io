@@ -2,16 +2,13 @@ import type { Project } from '../config/projects';
 import { BOOK_FONT } from './bookMesh';
 import type { Face } from './bookPages';
 import type { ImageSource } from './imageCache';
-import { LINE_EM, PAD_EM, wrapLines, type Placed } from './pageLayout';
+import { LINE_EM, PAD_EM, photoWindow, wrapLines, type Placed } from './pageLayout';
 
 const INK = '#2a231a';
 const PAPER = '#e8dec6';
 const ENDPAPER = '#6f5a3d';
 const SCRAP = ['#f3ecd9', '#efe6cf', '#f6f0e0', '#ebe2c8'];
 const TAPE = 'rgba(224, 203, 130, 0.62)';
-/** Photo border, as a share of the photo's width. */
-const BORDER = 0.035;
-const CAPTION_SHARE = 0.11;
 
 function seeded(seed: number) {
   let state = (seed % 2147483646) + 1;
@@ -97,8 +94,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, p: Placed, W: number, H: numbe
   if (p.block.kind !== 'image') return;
   const w = p.w * W;
   const h = p.h * H;
-  const b = w * BORDER;
-  const captionH = p.block.caption ? h * CAPTION_SHARE : 0;
+  const { border: b, w: innerW, h: innerH, captionH } = photoWindow(w, h, !!p.block.caption);
   const state = images.get(p.block.src);
   ctx.save();
   ctx.translate(p.x * W, p.y * H);
@@ -119,8 +115,6 @@ function drawPhoto(ctx: CanvasRenderingContext2D, p: Placed, W: number, H: numbe
     ctx.fillStyle = '#f5f0e4';
     ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.shadowColor = 'transparent';
-    const innerW = w - b * 2;
-    const innerH = h - b * 2 - captionH;
     if (state !== 'loading') {
       // Fill the window, cropping whatever overhangs.
       const scale = Math.max(innerW / state.naturalWidth, innerH / state.naturalHeight);

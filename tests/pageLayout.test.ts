@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFace, wrapLines, type LayoutBlock, type Placed } from '../src/book/pageLayout';
+import { layoutFace, photoWindow, wrapLines, type LayoutBlock, type Placed } from '../src/book/pageLayout';
 
 const size = { w: 1000, h: 1300, basePx: 44 };
 const aspect = () => 1.6;
@@ -39,6 +39,26 @@ describe('wrapLines', () => {
   });
   it('keeps paragraph breaks', () => {
     expect(wrapLines('one\ntwo', 8)).toEqual(['one', 'two']);
+  });
+});
+
+describe('photoWindow', () => {
+  it('leaves most of a very wide photo showing', () => {
+    const win = photoWindow(800, 80, false);
+    expect(win.h).toBeGreaterThanOrEqual(80 * 0.8);
+    expect(win.w).toBeGreaterThan(700);
+  });
+  it('stays positive for an extreme shape with a caption', () => {
+    expect(photoWindow(1000, 40, true).h).toBeGreaterThan(0);
+  });
+  it('keeps a visible border on an ordinary photo', () => {
+    const win = photoWindow(800, 500, false);
+    expect(win.border).toBeGreaterThanOrEqual(15);
+    expect(win.w).toBe(800 - win.border * 2);
+    expect(win.h).toBe(500 - win.border * 2);
+  });
+  it('makes room for a caption', () => {
+    expect(photoWindow(800, 500, true).h).toBeLessThan(photoWindow(800, 500, false).h);
   });
 });
 
@@ -87,6 +107,35 @@ describe('layoutFace', () => {
   it('keeps ten blocks on one page', () => {
     const blocks = Array.from({ length: 10 }, (_, i) => (i % 2 ? image() : text('a scrap of text that wraps across more than one line of the scrap')));
     expectInside(layoutFace(blocks, size, 'seed', aspect));
+  });
+  it('does not pile up ten long scraps at the foot of the page', () => {
+    const blocks = Array.from({ length: 10 }, () => text('word '.repeat(60)));
+    for (const seed of ['a', 'b', 'c', 'lantern:12']) {
+      const placed = layoutFace(blocks, size, seed, aspect);
+      expectInside(placed);
+      placed.forEach((a, i) => {
+        placed.slice(i + 1).forEach((b) => {
+          const overlap = Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2);
+          expect(overlap).toBeLessThanOrEqual(0.15 * Math.min(a.h, b.h));
+        });
+      });
+    }
+  });
+  it('does not pile up ten one-line scraps', () => {
+    const blocks = Array.from({ length: 10 }, () => text('one short line'));
+    for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      const placed = layoutFace(blocks, size, seed, aspect);
+      placed.forEach((a, i) => {
+        placed.slice(i + 1).forEach((b) => {
+          const overlap = Math.min(a.y + a.h / 2, b.y + b.h / 2) - Math.max(a.y - a.h / 2, b.y - b.h / 2);
+          expect(overlap).toBeLessThanOrEqual(0.15 * Math.min(a.h, b.h));
+        });
+      });
+    }
+  });
+  it('keeps a lone 2,000-character block longer than half a page of its text', () => {
+    const [p] = layoutFace([text('word '.repeat(400))], size, 'seed', aspect);
+    expect(p.lines!.join(' ').length).toBeGreaterThan(1000);
   });
   it('keeps a very wide image inside with its aspect', () => {
     const [p] = layoutFace([image()], size, 'seed', () => 10);

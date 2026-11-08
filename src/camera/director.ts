@@ -175,6 +175,9 @@ export function createDirector(o: DirectorOptions): Director {
       state = 'moving';
       return new Promise((resolve) => {
         const finish = () => {
+          // The window may have changed shape on the way: land on the pose as it is now.
+          if (id === 'terminal') registerStation(terminalStation());
+          place(stations[id] ?? s);
           current = id;
           state = id === 'terminal' ? 'terminal' : id === 'shelf' ? 'shelf' : 'idle';
           if (id === 'terminal') o.onTerminalReturn();
