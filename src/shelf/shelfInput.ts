@@ -90,7 +90,9 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
         else pendingClickOnly = true;
       }
       if (dragging) reader.dragMove(at.x, at.y);
-      else if (e.pointerType !== 'touch') canvas.style.cursor = classifyPress(at.x, BOOK.pageW) === 'corner' ? 'grab' : '';
+      else if (e.pointerType !== 'touch') {
+        canvas.style.cursor = reader.linkAt(at.x, at.y) ? 'pointer' : classifyPress(at.x, BOOK.pageW) === 'corner' ? 'grab' : '';
+      }
       return;
     }
     if (e.pointerType === 'touch' || !browsing()) return;
@@ -122,6 +124,11 @@ export function attachShelfInput(o: ShelfInputOptions): ShelfInput {
       if (e.pointerType !== 'touch') canvas.style.cursor = '';
     } else if (flow.state === 'reading') {
       const at = onBook(e);
+      const url = at && reader.linkAt(at.x, at.y);
+      if (url) {
+        window.open(url, '_blank', 'noopener');
+        return;
+      }
       const offBook = !at || Math.abs(at.y) > scene.readingBook()!.height / 2 || !reader.clickAt(at.x);
       if (offBook) back();
     } else if (flow.state === 'taking') {

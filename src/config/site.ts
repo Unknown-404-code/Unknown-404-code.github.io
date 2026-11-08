@@ -86,6 +86,13 @@ export const site: SiteContent = {
       sourceUrl: 'https://int10h.org/oldschool-pc-fonts/',
     },
     {
+      title: 'Courier Prime font',
+      author: 'The Courier Prime Project Authors',
+      license: 'SIL Open Font License 1.1',
+      licenseUrl: 'https://openfontlicense.org/',
+      sourceUrl: 'https://github.com/quoteunquoteapps/CourierPrime',
+    },
+    {
       title: 'three.js',
       author: 'three.js authors',
       license: 'MIT',

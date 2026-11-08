@@ -91,7 +91,7 @@ export function createBookMesh(project: Project): BookMesh {
         ctx.save();
         ctx.translate(spineW / 2, spinePx / 2);
         ctx.rotate(Math.PI / 2); // reads top to bottom, as English spines do
-        ctx.font = `bold ${fit.px}px ${BOOK_FONT}`;
+        ctx.font = `${fit.px}px ${BOOK_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(fit.text, 0, 0);
@@ -110,7 +110,7 @@ export function createBookMesh(project: Project): BookMesh {
         ctx.lineWidth = 4;
         ctx.strokeRect(frontPxW * 0.07, frontPxH * 0.05, frontPxW * 0.86, frontPxH * 0.9);
         const face = spineFontPx(project.title, frontPxW * 0.78, 90);
-        ctx.font = `bold ${face.px}px ${BOOK_FONT}`;
+        ctx.font = `${face.px}px ${BOOK_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(face.text, frontPxW / 2, frontPxH * 0.32);

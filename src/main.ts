@@ -12,7 +12,7 @@ import { createDust } from './world/dust';
 import { loadCrt } from './world/crt';
 import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
-import { shelfSlots } from './book/bookPose';
+import { BOOK, computeReadingPose, shelfSlots } from './book/bookPose';
 import { createBookMesh, type BookMesh } from './book/bookMesh';
 import { createBookReader } from './book/bookReader';
 import { createPageArt } from './book/pageArt';
@@ -86,7 +86,7 @@ async function boot() {
   const ambient = new THREE.AmbientLight('#ffd9b0', AMBIENT.room);
   scene.add(room.object3D, bulb.object3D, dust.object3D, ambient);
 
-  const fontReady = document.fonts.load('16px VGA').catch(() => undefined);
+  const fontReady = Promise.all([document.fonts.load('16px VGA'), document.fonts.load('16px "Courier Prime"')]).catch(() => undefined);
   let crt: Awaited<ReturnType<typeof loadCrt>>;
   try {
     crt = await loadCrt(loader.manager, q, room, (f) => loader.progress(f * 0.5));
@@ -128,6 +128,7 @@ async function boot() {
     projectsEntry.comingSoon = 'The bookshelf is out of reach right now. Type classic to read about my projects.';
   }
   await fontReady;
+  books.forEach((b) => b.redrawTitles());
   loader.progress(0.92);
 
   // ── terminal on the glass ──────────────────────────────
@@ -172,7 +173,13 @@ async function boot() {
   }
   // Left to right on screen; the shelf packs project order from the right.
   const shelfFlow = createShelfFlow([...books].reverse().map((b) => b.project.id));
-  const reader = createBookReader(createPageArt(), q.reducedMotion);
+  // The page is its share of the viewport's limiting side, sized for the device's pixels.
+  const pagePixels = () => {
+    const { singlePage, distance } = computeReadingPose(camera.aspect, camera.fov, BOOK.pageW, BOOK.pageH);
+    const shown = singlePage ? BOOK.pageH / (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) : 0.85;
+    return window.innerHeight * q.pixelRatio * shown;
+  };
+  const reader = createBookReader(createPageArt(pagePixels), q.reducedMotion);
   const shelfScene = createShelfScene({
     camera,
     q,

@@ -1,24 +1,131 @@
 import * as THREE from 'three';
+import type { Project } from '../config/projects';
+import type { Face } from './bookPages';
 import type { PageArt } from './bookReader';
+import { createImageCache, loadImage } from './imageCache';
+import { drawFace, drawPaper, ENDPAPER_COLOR } from './pageCanvas';
+import { layoutFace, type LayoutBlock, type Placed } from './pageLayout';
+import { PAPER_MARGIN, PAPER_W } from './pageLeaf';
+import { BOOK } from './bookPose';
 
-function paperTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 332;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#e6dcc4';
-  ctx.fillRect(0, 0, c.width, c.height);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+/** Pages with their own canvas at once: the visible spread, and those either side of it. */
+const CANVASES = 6;
+const MAX_PAGE_PX = 2048;
+const FILLER_PX = 512;
+const BASE_FONT_SHARE = 0.03;
+const NO_LINKS = 'That is all for this one.';
+
+interface Drawn {
+  face: number;
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+  placed: Placed[];
+  cancels: (() => void)[];
 }
 
-export function createPageArt(): PageArt {
-  const blank = paperTexture();
+const canvasTexture = (canvas: HTMLCanvasElement) => {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+};
+
+/** `pagePixels` is the page's height on screen, in device pixels. */
+export function createPageArt(pagePixels: () => number): PageArt & { linkAt(face: number, u: number, v: number): string | null } {
+  const images = createImageCache(loadImage);
+
+  const filler = (color?: string, spineOnLeft = true) => {
+    const c = document.createElement('canvas');
+    c.width = FILLER_PX;
+    c.height = Math.round((FILLER_PX * BOOK.pageH) / PAPER_W);
+    drawPaper(c.getContext('2d')!, c.width, c.height, spineOnLeft, color);
+    return canvasTexture(c);
+  };
+  const blank = filler();
+  const blankLeft = filler(undefined, false);
+  const endpaper = filler(ENDPAPER_COLOR);
+  const endpaperLeft = filler(ENDPAPER_COLOR, false);
+
+  let project: Project | null = null;
+  let faces: Face[] = [];
+  /** Oldest first. */
+  let drawn: Drawn[] = [];
+
+  const blocksFor = (face: Face): LayoutBlock[] => {
+    if (face.kind === 'content') return face.blocks;
+    if (face.kind !== 'links') return [];
+    if (!project?.links.length) return [{ kind: 'text', text: NO_LINKS }];
+    return project.links.map((l): LayoutBlock => ({ kind: 'link', label: l.label, url: l.url }));
+  };
+
+  const paint = (d: Drawn) => {
+    const { canvas } = d;
+    const face = faces[d.face];
+    const placed = layoutFace(
+      blocksFor(face),
+      { w: canvas.width, h: canvas.height, basePx: canvas.height * BASE_FONT_SHARE },
+      `${project!.id}:${d.face}`,
+      images.aspect,
+    );
+    d.placed = placed;
+    drawFace(canvas.getContext('2d')!, canvas.width, canvas.height, face, project!, placed, images, d.face % 2 === 0, d.face * 31);
+    d.texture.needsUpdate = true;
+  };
+
+  const recycle = (d: Drawn) => {
+    d.cancels.forEach((cancel) => cancel());
+    d.texture.dispose();
+    d.canvas.width = d.canvas.height = 0;
+  };
+
+  const draw = (index: number): Drawn => {
+    const h = Math.min(Math.round(pagePixels()), MAX_PAGE_PX);
+    const canvas = document.createElement('canvas');
+    canvas.height = h;
+    canvas.width = Math.round((h * PAPER_W) / (BOOK.pageH - PAPER_MARGIN * 2));
+    const d: Drawn = { face: index, canvas, texture: canvasTexture(canvas), placed: [], cancels: [] };
+    const face = faces[index];
+    if (face.kind === 'content') {
+      for (const block of face.blocks) {
+        if (block.kind !== 'image') continue;
+        d.cancels.push(images.want(block.src, () => paint(d)));
+      }
+    }
+    paint(d);
+    drawn.push(d);
+    while (drawn.length > CANVASES) recycle(drawn.shift()!);
+    return d;
+  };
+
   return {
     blank,
-    open() {},
-    texture: () => blank,
-    close() {},
+    open(p, f) {
+      project = p;
+      faces = f;
+    },
+    texture(index) {
+      const face = faces[index];
+      const spineOnLeft = index % 2 === 0;
+      if (face.kind === 'blank') return spineOnLeft ? blank : blankLeft;
+      if (face.kind === 'endpaper') return spineOnLeft ? endpaper : endpaperLeft;
+      const found = drawn.find((d) => d.face === index);
+      if (!found) return draw(index).texture;
+      // Most recently used goes last, so it is the last to be recycled.
+      drawn = [...drawn.filter((d) => d !== found), found];
+      return found.texture;
+    },
+    close() {
+      drawn.forEach(recycle);
+      drawn = [];
+      project = null;
+    },
+    linkAt(index, u, v) {
+      const d = drawn.find((x) => x.face === index);
+      for (const p of d?.placed ?? []) {
+        if (p.block.kind !== 'link') continue;
+        if (Math.abs(u - p.x) <= p.w / 2 && Math.abs(v - p.y) <= p.h / 2) return p.block.url;
+      }
+      return null;
+    },
   };
 }

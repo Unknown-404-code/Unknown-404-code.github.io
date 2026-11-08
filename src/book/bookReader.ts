@@ -5,7 +5,7 @@ import { timings } from '../config/timings';
 import { buildFaces, FILLER_LEAVES, firstSpread, lastSpread, spreadFaces, type Face } from './bookPages';
 import type { BookMesh } from './bookMesh';
 import { BOOK } from './bookPose';
-import { createPageLeaf, PAPER_MARGIN, type PageLeaf } from './pageLeaf';
+import { createPageLeaf, PAPER_MARGIN, PAPER_W, type PageLeaf } from './pageLeaf';
 import { acceptTurn, classifyPress, dragProgress, releaseOutcome, turnFor } from './pageTurn';
 
 /** Where page pictures come from. */
@@ -14,6 +14,7 @@ export interface PageArt {
   open(project: Project, faces: Face[]): void;
   texture(face: number): THREE.Texture;
   close(): void;
+  linkAt?(face: number, u: number, v: number): string | null;
 }
 
 export interface BookReader {
@@ -35,6 +36,8 @@ export interface BookReader {
   riffleShut(duration: number): Promise<void>;
   close(): void;
   setReadingMix(m: number): void;
+  /** The link under a book-space point on the current spread, if any. */
+  linkAt(bookX: number, bookY: number): string | null;
 }
 
 const TURNERS = 3;
@@ -327,5 +330,12 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
       book = null;
     },
     setReadingMix: applyMix,
+    linkAt(bookX, bookY) {
+      if (!book || !art.linkAt) return null;
+      const [left, right] = spreadFaces(spread);
+      const paperH = book.height - PAPER_MARGIN * 2;
+      const u = bookX >= 0 ? bookX / PAPER_W : 1 + bookX / PAPER_W;
+      return art.linkAt(bookX >= 0 ? right : left, u, 0.5 - bookY / paperH);
+    },
   };
 }
