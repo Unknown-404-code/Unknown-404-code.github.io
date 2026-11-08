@@ -71,6 +71,13 @@ export const site: SiteContent = {
         'https://sketchfab.com/3d-models/retro-crt-computer-1990s-desktop-pc-ea9faf1298d24497b916c27a4ea38636',
     },
     {
+      title: 'Dusty Old Bookshelf',
+      author: 'BSW2142',
+      license: 'Custom License (no AI)',
+      licenseUrl: 'https://www.cgtrader.com/pages/terms-and-conditions',
+      sourceUrl: 'https://www.cgtrader.com/free-3d-models/furniture/other/dusty-old-booshelf',
+    },
+    {
       title: 'Px437 IBM VGA 9x16 font (The Ultimate Oldschool PC Font Pack)',
       author: 'VileR',
       authorUrl: 'https://int10h.org/oldschool-pc-fonts/',

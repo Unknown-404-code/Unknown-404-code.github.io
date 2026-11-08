@@ -9,6 +9,7 @@ import { createRoom, ROOM } from './world/room';
 import { createBulb } from './world/bulb';
 import { createDust } from './world/dust';
 import { loadCrt } from './world/crt';
+import { loadBookcase, type Bookcase } from './world/bookcase';
 import { Terminal, type TerminalEffect } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
@@ -71,7 +72,7 @@ async function boot() {
   const fontReady = document.fonts.load('16px VGA').catch(() => undefined);
   let crt: Awaited<ReturnType<typeof loadCrt>>;
   try {
-    crt = await loadCrt(loader.manager, q, room, (f) => loader.progress(f * 0.85));
+    crt = await loadCrt(loader.manager, q, room, (f) => loader.progress(f * 0.5));
   } catch (err) {
     console.error(err);
     loaderRoot.hidden = true;
@@ -80,6 +81,17 @@ async function boot() {
     return;
   }
   scene.add(crt.object3D);
+
+  // Losing the bookcase costs the projects room, not the site: the terminal says so and carries on.
+  let bookcase: Bookcase | null = null;
+  try {
+    bookcase = await loadBookcase(loader.manager, q, room, (f) => loader.progress(0.5 + f * 0.35));
+    room.setDeskWood(bookcase.deskWood);
+    scene.add(bookcase.object3D);
+  } catch (err) {
+    console.error(err);
+  }
+  loader.progress(0.85);
   await fontReady;
   loader.progress(0.92);
 
@@ -200,7 +212,7 @@ async function boot() {
   await loader.done();
   if (skipRequested) director.skip();
 
-  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  Object.assign(window, { __debug: { renderer, scene, camera, post, bulb, dust, crt, bookcase, terminal, termCanvas, crtMat, director, compiledPrograms } });
 }
 
 boot();
