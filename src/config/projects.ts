@@ -102,3 +102,20 @@ export const projects: Project[] = [
     links: [{ label: 'see it live', url: 'https://example.com/waypoint' }],
   },
 ];
+
+export interface ProjectText {
+  title: string;
+  summary: string;
+  items: ({ text: string } | { src: string; alt: string; caption?: string })[];
+  links: Project['links'];
+}
+
+/** The same content with no book around it, for screen readers and the classic view. */
+export function projectPlainText(p: Project): ProjectText {
+  return {
+    title: p.title,
+    summary: p.summary,
+    items: p.pages.flat().map((b) => (b.kind === 'text' ? { text: b.text } : { src: b.src, alt: b.alt, caption: b.caption })),
+    links: p.links,
+  };
+}

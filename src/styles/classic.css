@@ -37,6 +37,22 @@ h1 {
   color: var(--phosphor-bright);
 }
 
+article + article {
+  margin-top: 2.5em;
+}
+figure {
+  margin: 1em 0;
+}
+figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+figcaption {
+  margin-top: 0.4em;
+  font-size: 0.9em;
+  opacity: 0.8;
+}
 h2 {
   margin: 2.2em 0 0.4em;
   font-size: 1.15rem;

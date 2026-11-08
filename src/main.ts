@@ -134,7 +134,7 @@ async function boot() {
   // ── terminal on the glass ──────────────────────────────
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect, terminalFill(window.innerWidth / window.innerHeight));
   // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
-  const mirror = createA11yMirror($('#a11y'), site, (id) => {
+  const mirror = createA11yMirror($('#a11y'), site, projects, (id) => {
     director.skip();
     terminal.run(id);
   });

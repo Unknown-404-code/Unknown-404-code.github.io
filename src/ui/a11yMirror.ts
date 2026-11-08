@@ -1,5 +1,6 @@
 import type { SiteContent } from '../config/site';
 import type { TermLine } from '../screen/terminal';
+import { projectPlainText, type Project } from '../config/projects';
 
 export interface A11yMirror {
   /** Feed committed terminal lines (Terminal's onLine). */
@@ -10,7 +11,12 @@ export interface A11yMirror {
  * Visually hidden, semantic copy of the terminal for screen readers and crawlers: the name,
  * tagline, a real nav of buttons, and a polite live log of new output.
  */
-export function createA11yMirror(root: HTMLElement, site: SiteContent, run: (id: string) => void): A11yMirror {
+export function createA11yMirror(
+  root: HTMLElement,
+  site: SiteContent,
+  projects: Project[],
+  run: (id: string) => void,
+): A11yMirror {
   root.innerHTML = '';
   const h1 = document.createElement('h1');
   h1.textContent = site.name;
@@ -36,7 +42,32 @@ export function createA11yMirror(root: HTMLElement, site: SiteContent, run: (id:
   log.setAttribute('aria-live', 'polite');
   log.setAttribute('aria-label', 'Terminal output');
 
-  root.append(h1, tagline, nav, log);
+  // The books' contents, readable and linkable without the 3D view.
+  const shelf = document.createElement('section');
+  shelf.setAttribute('aria-label', 'Projects');
+  for (const project of projects) {
+    const text = projectPlainText(project);
+    const heading = document.createElement('h2');
+    heading.textContent = text.title;
+    const summary = document.createElement('p');
+    summary.textContent = text.summary;
+    shelf.append(heading, summary);
+    for (const item of text.items) {
+      const p = document.createElement('p');
+      p.textContent = 'text' in item ? item.text : `Image: ${item.alt}`;
+      shelf.appendChild(p);
+    }
+    for (const link of text.links) {
+      const p = document.createElement('p');
+      const a = document.createElement('a');
+      a.href = link.url;
+      a.textContent = `${text.title}: ${link.label}`;
+      p.appendChild(a);
+      shelf.appendChild(p);
+    }
+  }
+
+  root.append(h1, tagline, nav, shelf, log);
 
   let booted = false;
   return {

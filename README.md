@@ -27,6 +27,15 @@ block-letter logo is generated from it), tagline, menu entries and their "coming
 command help, contact links and credits. Also update the `<title>` and description in
 `index.html` and `classic.html`.
 
+## Your projects
+
+Each project is a book on the shelf. Edit [`src/config/projects.ts`](src/config/projects.ts): title,
+cover colour, a list of blocks per page, and links. Put screenshots in `public/projects/` and give
+each one alt text. The book, its layout and the classic view all come from that file. The current
+entries are samples.
+
+Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings.ts).
+
 ## How it fits together
 
 | Area | Files |
@@ -36,6 +45,8 @@ command help, contact links and credits. Also update the `<title>` and descripti
 | Room, bulb, dust, CRT model | `src/world/` |
 | Terminal model, canvas, CRT shader, input | `src/screen/` |
 | Camera intro and moves | `src/camera/` |
+| A book: covers, bending pages, layout, page art | `src/book/` |
+| Selecting, taking and reading a book | `src/shelf/` |
 | Loader, skip, credits, fallback, screen-reader mirror | `src/ui/` |
 
 ## Add a new part of the room
@@ -58,11 +69,28 @@ sh scripts/build-model.sh
 It converts textures to WebP (max 1024 px) and keeps every mesh separate. The terminal is drawn
 on the `Monitor_Glass` mesh, so that mesh must survive the pipeline.
 
+## The bookcase
+
+`public/models/bookshelf.bin` is built from "Dusty Old Bookshelf". Download it, put
+`Old_Dusty_Bookshelf.glb` in `assets-src/shelf/`, then:
+
+```bash
+npm run build:shelf
+```
+
+It removes the books from the project shelf, shrinks the textures, crops the wood the desk uses and
+packs the result into the site's own format. **Keep `assets-src/shelf/` out of git**: the model's
+license only allows it to be distributed built into the site, so neither the source nor a plain
+`.glb` of it should be published.
+
 ## Credits
 
 - "Retro CRT Computer (1990s Desktop PC)" by [MadeByYeshe](https://sketchfab.com/MadeByYeshe),
   [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/),
   [source](https://sketchfab.com/3d-models/retro-crt-computer-1990s-desktop-pc-ea9faf1298d24497b916c27a4ea38636).
+- "Dusty Old Bookshelf" by BSW2142, Custom License (no AI),
+  [source](https://www.cgtrader.com/free-3d-models/furniture/other/dusty-old-booshelf).
+- [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime), SIL Open Font License 1.1.
 - Px437 IBM VGA 9x16 from [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
   by VileR, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [three.js](https://threejs.org/) (MIT) and [GSAP](https://gsap.com/).
