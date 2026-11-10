@@ -4,6 +4,7 @@ import type { Project } from '../config/projects';
 import { timings } from '../config/timings';
 import { buildFaces, FILLER_LEAVES, firstSpread, lastSpread, spreadFaces, type Face } from './bookPages';
 import type { BookMesh } from './bookMesh';
+import type { BookStyle } from './bookStyle';
 import { BOOK } from './bookPose';
 import { createPageLeaf, PAPER_MARGIN, PAPER_W, type PageLeaf } from './pageLeaf';
 import {
@@ -21,7 +22,7 @@ import {
 /** Where page pictures come from. */
 export interface PageArt {
   blank: THREE.Texture;
-  open(project: Project, faces: Face[]): void;
+  open(project: Project, faces: Face[], style: BookStyle): void;
   texture(face: number): THREE.Texture;
   /** Draws a page and uploads it now, so showing it later costs nothing. */
   prepare(face: number): void;
@@ -285,7 +286,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     open(project, target) {
       book = target;
       faces = buildFaces(project);
-      art.open(project, faces);
+      art.open(project, faces, target.style);
       group.scale.y = (target.height - PAPER_MARGIN * 2) / BOOK.pageH;
       target.object3D.add(group);
       side = 'left';

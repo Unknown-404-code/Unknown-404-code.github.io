@@ -67,7 +67,7 @@ export function within(p: Painter, path: (ctx: CanvasRenderingContext2D) => void
 
 let mottleCanvas: HTMLCanvasElement | null = null;
 /** Soft grey blotches, shared by everything that needs unevenness. */
-function mottle(): HTMLCanvasElement {
+export function mottle(): HTMLCanvasElement {
   if (mottleCanvas) return mottleCanvas;
   const n = 256;
   const noise = tilingNoise(n, 3, 5, 17);

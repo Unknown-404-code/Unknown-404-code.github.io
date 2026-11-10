@@ -3,7 +3,9 @@ import type { Project } from '../config/projects';
 import type { Face } from './bookPages';
 import type { PageArt } from './bookReader';
 import { createImageCache, loadImage } from './imageCache';
-import { drawFace, drawPaper, ENDPAPER_COLOR } from './pageCanvas';
+import { drawMarbling } from './marbling';
+import { drawFace } from './pageCanvas';
+import { drawGutter, drawPaper } from './paper';
 import { layoutFace, type LayoutBlock, type Placed } from './pageLayout';
 import { PAPER_MARGIN, PAPER_W } from './pageLeaf';
 import { BOOK } from './bookPose';
@@ -36,17 +38,17 @@ const canvasTexture = (canvas: HTMLCanvasElement) => {
 export function createPageArt(pagePixels: () => number, upload: (texture: THREE.Texture) => void): PageArt {
   const images = createImageCache(loadImage);
 
-  const filler = (color?: string, spineOnLeft = true) => {
+  const filler = (paint: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) => {
     const c = document.createElement('canvas');
     c.width = FILLER_PX;
     c.height = Math.round((FILLER_PX * BOOK.pageH) / PAPER_W);
-    drawPaper(c.getContext('2d')!, c.width, c.height, spineOnLeft, color);
+    paint(c.getContext('2d')!, c.width, c.height);
     return canvasTexture(c);
   };
-  const blank = filler();
-  const blankLeft = filler(undefined, false);
-  const endpaper = filler(ENDPAPER_COLOR);
-  const endpaperLeft = filler(ENDPAPER_COLOR, false);
+  const blank = filler((ctx, w, h) => drawPaper(ctx, w, h, true));
+  const blankLeft = filler((ctx, w, h) => drawPaper(ctx, w, h, false));
+  /** The open book's marbled endpapers: spine on the left, then on the right. */
+  let endpapers: [THREE.Texture, THREE.Texture] | null = null;
 
   let project: Project | null = null;
   let faces: Face[] = [];
@@ -71,7 +73,9 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
       images.aspect,
     );
     d.placed = placed;
+    const started = performance.now();
     drawFace(canvas.getContext('2d')!, canvas.width, canvas.height, face, project!, placed, images, d.face % 2 === 0, d.face * 31);
+    if (import.meta.env.DEV) performance.measure('page-draw', { start: started });
     d.texture.needsUpdate = true;
   };
 
@@ -103,9 +107,16 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
 
   return {
     blank,
-    open(p, f) {
+    open(p, f, style) {
       project = p;
       faces = f;
+      const marbled = (spineOnLeft: boolean) =>
+        filler((ctx, w, h) => {
+          drawMarbling(ctx, w, h, style.marbling, style.seed + 7);
+          drawGutter(ctx, w, h, spineOnLeft);
+        });
+      endpapers?.forEach((t) => t.dispose());
+      endpapers = [marbled(true), marbled(false)];
       // Fetch this book's screenshots now, so they are in hand by the time its pages open.
       for (const face of f) {
         if (face.kind !== 'content') continue;
@@ -118,8 +129,8 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
     texture(index) {
       const face = faces[index];
       const spineOnLeft = index % 2 === 0;
-      if (face.kind === 'blank') return spineOnLeft ? blank : blankLeft;
-      if (face.kind === 'endpaper') return spineOnLeft ? endpaper : endpaperLeft;
+      if (face.kind === 'endpaper' && endpapers) return endpapers[spineOnLeft ? 0 : 1];
+      if (face.kind === 'blank' || face.kind === 'endpaper') return spineOnLeft ? blank : blankLeft;
       const found = drawn.find((d) => d.face === index);
       if (!found) return draw(index).texture;
       // Most recently used goes last, so it is the last to be recycled.
@@ -129,6 +140,8 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
     close() {
       drawn.forEach(recycle);
       drawn = [];
+      endpapers?.forEach((t) => t.dispose());
+      endpapers = null;
       project = null;
     },
     resized() {
