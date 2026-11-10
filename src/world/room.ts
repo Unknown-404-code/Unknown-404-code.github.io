@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { Quality } from '../config/quality';
-import { plankUVs } from './plankUVs';
+import { createDesk, DESK } from './desk';
 import { createDecals, FLOOR_TILE, floorMaps, plasterMaps, skirtingGeometry, wallsGeometry } from './surfaces';
 import { disposeTree, type World } from './types';
 
 /** Room is 4 × 2.6 × 4 m, floor at y = 0, centred on the origin. The desk stands against the back wall (−z). */
 export const ROOM = { width: 4, height: 2.6, depth: 4 } as const;
-export const DESK = { width: 1.4, depth: 0.7, topY: 0.75, thickness: 0.04 } as const;
+export { DESK };
 
 /** Wood cropped from the bookcase's own textures. */
 export interface DeskWoodMaps {
@@ -33,14 +33,6 @@ function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D, s: nu
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
   return tex;
-}
-
-/** One crop of wood, repeated mirrored across the desk's depth, reads as three planks. */
-const PLANK = { length: DESK.width, width: DESK.depth / 3 };
-
-function applyPlankUVs(geo: THREE.BufferGeometry, grainAxis: 0 | 1 | 2): void {
-  const uv = plankUVs(geo.attributes.position.array, geo.attributes.normal.array, grainAxis, PLANK.length, PLANK.width);
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
 function blobTexture(): THREE.CanvasTexture {
@@ -81,25 +73,12 @@ export function createRoom(q: Quality): Room {
   ceiling.position.y = H;
   group.add(ceiling);
 
-  // Desk: walnut slab on four legs, against the back wall.
+  // The desk stands against the back wall.
   const deskZ = -D / 2 + DESK.depth / 2 + 0.05;
-  const deskMat = new THREE.MeshStandardMaterial({ color: '#3a2618', roughness: 0.55, metalness: 0 });
-  const topGeo = new THREE.BoxGeometry(DESK.width, DESK.thickness, DESK.depth);
-  applyPlankUVs(topGeo, 0);
-  const top = new THREE.Mesh(topGeo, deskMat);
-  top.position.set(0, DESK.topY - DESK.thickness / 2, deskZ);
-  top.castShadow = top.receiveShadow = true;
-  group.add(top);
-  const legGeo = new THREE.BoxGeometry(0.05, DESK.topY - DESK.thickness, 0.05);
-  applyPlankUVs(legGeo, 1);
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const leg = new THREE.Mesh(legGeo, deskMat);
-      leg.position.set(sx * (DESK.width / 2 - 0.05), (DESK.topY - DESK.thickness) / 2, deskZ + sz * (DESK.depth / 2 - 0.05));
-      leg.castShadow = true;
-      group.add(leg);
-    }
-  }
+  const desk = createDesk();
+  desk.object3D.position.z = deskZ;
+  group.add(desk.object3D);
+  const deskMat = desk.wood;
 
   const blobTex = q.shadows ? null : blobTexture();
   const blobMat = blobTex

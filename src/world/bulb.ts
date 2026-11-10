@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Quality } from '../config/quality';
 import { disposeTree, type World } from './types';
 
@@ -67,11 +68,14 @@ export function createBulb(q: Quality, o: BulbOptions): Bulb {
   cord.position.set(o.x, o.ceilingY - cordLength / 2, o.z);
   group.add(cord);
 
+  const socketY = o.hangY + 0.065;
+  // The ceiling rose rides in the socket's geometry, so it costs no draw call.
+  const rose = new THREE.CylinderGeometry(0.045, 0.045, 0.012, 20).translate(0, o.ceilingY - 0.006 - socketY, 0);
   const socket = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.018, 0.022, 0.05, 12),
+    mergeGeometries([new THREE.CylinderGeometry(0.018, 0.022, 0.05, 12), rose], false),
     new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.4, metalness: 0.6 }),
   );
-  socket.position.set(o.x, o.hangY + 0.065, o.z);
+  socket.position.set(o.x, socketY, o.z);
   group.add(socket);
 
   const glassMat = new THREE.MeshStandardMaterial({
