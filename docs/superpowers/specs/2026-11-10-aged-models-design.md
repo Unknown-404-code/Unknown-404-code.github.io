@@ -1,7 +1,7 @@
 # Aged Models — Design
 
 Date: 2026-11-10
-Status: Approved in conversation, pending written-spec review
+Status: Approved
 
 ## 1. Intent
 
@@ -28,8 +28,7 @@ Every model in the room gets a quality pass: the project books and their pages, 
 | Titles | Stay on the spine at about today's size. Short titles run across a label, long ones run along a panel |
 | Bookcase | Left as it is, apart from filtering and trimming two wasted textures |
 | Screenshots | A light warm tint only, so project images stay readable |
-
-**Still open:** whether to add a period typeface for the gilt titles (section 4.5). It is a download, so it needs an explicit yes.
+| Title typeface | IM Fell English SC, self-hosted. Approved by the user on 2026-11-10 |
 
 ## 2. Out of scope
 
@@ -92,9 +91,9 @@ Gilt is true metal only where reflections are on (section 8). Elsewhere it is pa
 
 Given the spine's pixel size, band count and title, it returns the band positions, the label rectangle, and how the title sits. A title runs across the spine on one or two lines when its letters would be at least as tall as a set minimum at the shelf view. Otherwise it runs along the spine inside a long central panel, top to bottom, at about today's size. Nothing overflows the spine; absurd titles are cut with an ellipsis as now. This replaces `spineTitle.ts`.
 
-### 4.5 Typeface (open)
+### 4.5 Typeface
 
-Courier Prime looks like a typewriter, which suits the scraps but not gilt lettering. The proposal is IM Fell English SC (SIL OFL 1.1), a revival of a 17th-century face: one self-hosted woff2 file of about 30 KB, with its licence text in `public/fonts/` and a credits entry, the same way Courier Prime was added. If declined, titles stay in Courier Prime and nothing else changes.
+Courier Prime looks like a typewriter, which suits the scraps but not gilt lettering. Gilt titles use IM Fell English SC (SIL OFL 1.1), a revival of a 17th-century face: one self-hosted woff2 file of about 30 KB, with its licence text in `public/fonts/` and a credits entry, the same way Courier Prime was added. Titles are fitted by measuring the drawn text, so a title in a script the face lacks falls back to another font and still fits.
 
 ### 4.6 Reading light
 
@@ -174,7 +173,7 @@ Real numbers are measured again at the end and reported against this table, incl
 ## 10. Errors and edge cases
 
 - **Fonts not loaded yet:** covers are drawn once at start and redrawn when fonts arrive, as today.
-- **Font fails or is declined:** fall back to Courier Prime, then the system serif stack.
+- **Font fails to load:** fall back to the system serif stack.
 - **Many books:** the shelf already slims books to fit. Spine layout must still place bands and title on a spine 60% of its natural width.
 - **Very long or empty titles:** ellipsis or no title, never overflow.
 - **Context loss:** canvas textures re-upload automatically. The environment is regenerated on restore.
@@ -197,7 +196,7 @@ Each stage leaves something to look at in the browser:
 
 1. **Foundations:** quality fields, `random`, `noise`.
 2. **Book shape:** `bookStyle`, `spineLayout`, new geometry with plain materials. Open, close and flurry still work.
-3. **Book surfaces:** leather, wear, gilt, bindings, pastedowns, page edges, typeface if approved.
+3. **Book surfaces:** leather, wear, gilt, bindings, pastedowns, page edges, title typeface.
 4. **Pages:** aged paper, marbled endpapers, scraps, fastenings, photos.
 5. **Room:** walls, skirting, floor, decals, desk.
 6. **Monitor:** rebuilt assets, environment, plastic grain, glass, screen sharpness.
