@@ -7,11 +7,13 @@ describe('detectQuality', () => {
   it('desktop is high', () => {
     const q = detectQuality(desktop);
     expect(q).toMatchObject({ tier: 'high', pixelRatio: 1, shadows: true, dustCount: 400, bloomStrength: 0.6 });
+    expect(q).toMatchObject({ textureScale: 1, reflections: true, shadowMapSize: 512 });
   });
 
   it('phone is low', () => {
     const q = detectQuality({ dpr: 3, coarsePointer: true, minSide: 375, reducedMotion: false });
     expect(q).toMatchObject({ tier: 'low', pixelRatio: 1.5, shadows: false, dustCount: 150, bloomStrength: 0.45 });
+    expect(q).toMatchObject({ textureScale: 0.5, reflections: false, shadowMapSize: 0 });
   });
 
   it('low memory forces low', () => {

@@ -3,6 +3,7 @@
  * Text is typed in a monospace face, so its measure needs no canvas: 0.6 em per character.
  */
 import type { Block } from '../config/projects';
+import { hashString, rng } from '../core/random';
 
 export type LayoutBlock = Block | { kind: 'link'; label: string; url: string };
 
@@ -49,16 +50,6 @@ export function photoWindow(w: number, h: number, hasCaption: boolean): { border
   const border = Math.min(w, h) * PHOTO_BORDER;
   const captionH = hasCaption ? h * CAPTION_SHARE : 0;
   return { border, w: w - border * 2, h: h - border * 2 - captionH, captionH };
-}
-
-function seededRandom(seed: string): () => number {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  let state = (h >>> 0) % 2147483646 || 1;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return (state - 1) / 2147483646;
-  };
 }
 
 export function wrapLines(text: string, maxChars: number): string[] {
@@ -125,7 +116,7 @@ export function layoutFace(
   seed: string,
   imageAspect: (src: string) => number,
 ): Placed[] {
-  const random = seededRandom(seed);
+  const random = rng(hashString(seed));
   const pick = (min: number, max: number) => min + random() * (max - min);
   const pageAspect = size.w / size.h;
 

@@ -80,7 +80,16 @@ async function boot() {
   scene.fog = new THREE.Fog('#000000', 3, 9);
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 20);
 
-  const room = createRoom(q);
+  // Generated textures and geometry are made while the loader shows; this adds up what they cost.
+  let startupMs = 0;
+  const timed = <T>(make: () => T): T => {
+    const start = performance.now();
+    const made = make();
+    startupMs += performance.now() - start;
+    return made;
+  };
+
+  const room = timed(() => createRoom(q));
   const bulb = createBulb(q, { ceilingY: ROOM.height, hangY: 1.95, x: 0, z: room.deskCenter.z + 0.3, floorY: room.deskTopY });
   const dust = createDust(q, bulb.cone);
   const ambient = new THREE.AmbientLight('#ffd9b0', AMBIENT.room);
@@ -110,7 +119,7 @@ async function boot() {
   }
   loader.progress(0.85);
 
-  const books: BookMesh[] = bookcase ? projects.map(createBookMesh) : [];
+  const books: BookMesh[] = bookcase ? timed(() => projects.map(createBookMesh)) : [];
   const slots = shelfSlots(books.map((b) => b.thickness), PROJECT_SHELF.xMin, PROJECT_SHELF.xMax);
   books.forEach((book, i) => {
     // Spine out, standing on the board.
@@ -128,7 +137,7 @@ async function boot() {
     projectsEntry.comingSoon = 'The bookshelf is out of reach right now. Type classic to read about my projects.';
   }
   await fontReady;
-  books.forEach((b) => b.redrawTitles());
+  timed(() => books.forEach((b) => b.redrawTitles()));
   loader.progress(0.92);
 
   // ── terminal on the glass ──────────────────────────────
@@ -311,7 +320,11 @@ async function boot() {
   if (skipRequested) director.skip();
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
-  if (import.meta.env.DEV) Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms } });
+  if (import.meta.env.DEV) {
+    const { createLookdev } = await import('./dev/lookdev');
+    const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
+    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
+  }
 }
 
 boot();

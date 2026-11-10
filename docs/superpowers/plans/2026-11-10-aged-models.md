@@ -64,15 +64,20 @@
 
 ## Baseline
 
-Measured before any change on a 1351 × 1313 viewport at pixel ratio 1.5. Task 1 fills the luminance column.
+Measured before any change on a 1280 × 800 viewport at pixel ratio 1.5 (reading on 1351 × 1313). Start-up generation took 23 ms. Scene textures total 123.4 MB in every view but reading.
 
 | View | Calls | Triangles | Textures MB | Mean luminance |
 |---|---|---|---|---|
-| shelf | 53 | 9,990 | 123.4 | |
-| reading | 58 | 13,074 | 136.9 | |
-| doorway | | | | |
-| monitor | | | | |
-| terminal | | | | |
+| shelf | 53 | 9,990 | 123.4 | 16.05 |
+| reading | 58 | 13,074 | 136.9 | not taken |
+| doorway | 74 | 13,062 | 123.4 | 14.44 |
+| monitor | 61 | 12,408 | 123.4 | 50.50 |
+| terminal | 34 | 8,088 | 123.4 | 84.26 |
+| desk | 40 | 9,348 | 123.4 | 47.86 |
+| wall | 37 | 9,708 | 123.4 | 51.36 |
+| books | 52 | 9,950 | 123.4 | 15.20 |
+
+The `wall` view was moved to position 0.9, 1.5, −0.3 looking at −0.3, 1.45, −2.0, because the corner first chosen is almost black.
 
 ---
 

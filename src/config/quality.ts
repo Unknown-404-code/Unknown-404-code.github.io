@@ -10,6 +10,12 @@ export interface Quality {
   bloomStrength: number;
   reducedMotion: boolean;
   parallax: boolean;
+  /** Size of generated textures: 1 in full, 0.5 on weak devices. */
+  textureScale: 1 | 0.5;
+  /** Room reflections, fine plastic grain and the phosphor mask. */
+  reflections: boolean;
+  /** Per face of the bulb's shadow cube. 0 without shadows. */
+  shadowMapSize: number;
 }
 
 export interface DeviceInfo {
@@ -34,6 +40,9 @@ export function detectQuality(i: DeviceInfo): Quality {
     bloomStrength: high ? 0.6 : 0.45,
     reducedMotion: i.reducedMotion,
     parallax: !i.reducedMotion && !i.coarsePointer,
+    textureScale: high ? 1 : 0.5,
+    reflections: high,
+    shadowMapSize: high ? 512 : 0,
   };
 }
 
