@@ -50,7 +50,7 @@ export function heightToNormal(height: Float32Array, n: number, strength: number
     for (let x = 0; x < n; x++) {
       const dx = (height[y * n + ((x + 1) % n)] - height[y * n + ((x + n - 1) % n)]) * strength;
       const dy = (height[up + x] - height[down + x]) * strength;
-      const inv = 1 / Math.hypot(dx, dy, 1);
+      const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
       const i = (y * n + x) * 4;
       out[i] = Math.round((-dx * inv * 0.5 + 0.5) * 255);
       out[i + 1] = Math.round((-dy * inv * 0.5 + 0.5) * 255);
