@@ -13,12 +13,15 @@ export const BOOK_FONT = '"Courier Prime", "Courier New", monospace';
 const COVER_T = 0.004;
 const BEVEL = 0.0015;
 const SPINE = { bulge: 0.006, bandHeight: 0.006, bandRise: 0.0015 };
-/** How far the lowest leaves stick out past the top sheet of an open book. */
-const FAN = 0.0045;
+/**
+ * How far an open stack's lowest leaves stick out past its top sheet, per metre of stack depth.
+ * The reading camera is close, so anything less hides behind the top sheet.
+ */
+const FAN = 0.7;
 /** The pastedown stops this far short of the board's edges, where the leather turns in. */
 const TURN_IN = 0.003;
 /** Share of the page's reading light that the boards, pastedowns and page edges take. */
-const FRAME_LIGHT = 0.35;
+const FRAME_LIGHT = 0.8;
 const MIN_ACROSS_PX = 34;
 const GOLD = '#d8b25a';
 
@@ -188,11 +191,12 @@ export function createBookMesh(project: Project, index: number, _q: Quality): Bo
   let openness = 0;
   /** Each block is scaled to its depth and sheared so its lower leaves fan out as the book opens. */
   const placeBlocks = () => {
-    const fan = FAN * openness;
     const right = Math.max(paperDepth * (1 - leftShare), 1e-4);
     const left = Math.max(paperDepth * leftShare, 1e-4);
-    rightBlock.matrix.set(1, 0, -fan, fan, 0, 1, 0, 0, 0, 0, right, blockBase, 0, 0, 0, 1);
-    leftBlock.matrix.set(-1, 0, fan, -fan, 0, 1, 0, 0, 0, 0, left, blockBase, 0, 0, 0, 1);
+    const fanR = FAN * right * openness;
+    const fanL = FAN * left * openness;
+    rightBlock.matrix.set(1, 0, -fanR, fanR, 0, 1, 0, 0, 0, 0, right, blockBase, 0, 0, 0, 1);
+    leftBlock.matrix.set(-1, 0, fanL, -fanL, 0, 1, 0, 0, 0, 0, left, blockBase, 0, 0, 0, 1);
     rightBlock.matrixWorldNeedsUpdate = leftBlock.matrixWorldNeedsUpdate = true;
     leftBlock.visible = openness > 0.01 && left > 0.0005;
   };
