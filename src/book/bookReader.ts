@@ -226,6 +226,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     restLeft.setReadingMix(m);
     restRight.setReadingMix(m);
     turners.forEach((t) => t.setReadingMix(m));
+    book?.setReadingMix(m);
   };
 
   /** Flips one leaf from each of these spreads in order, gaps growing toward the end. */
@@ -382,6 +383,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     },
     close() {
       book?.setBlocks(0);
+      book?.setReadingMix(0);
       art.close();
       group.removeFromParent();
       book = null;

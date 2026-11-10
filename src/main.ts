@@ -119,7 +119,7 @@ async function boot() {
   }
   loader.progress(0.85);
 
-  const books: BookMesh[] = bookcase ? timed(() => projects.map(createBookMesh)) : [];
+  const books: BookMesh[] = bookcase ? timed(() => projects.map((project, i) => createBookMesh(project, i, q))) : [];
   const slots = shelfSlots(books.map((b) => b.thickness), PROJECT_SHELF.xMin, PROJECT_SHELF.xMax);
   books.forEach((book, i) => {
     // Spine out, standing on the board.
