@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Quality } from '../config/quality';
 import { createDesk, DESK } from './desk';
+import { scaleReflection } from './environment';
 import { createDecals, FLOOR_TILE, floorMaps, plasterMaps, skirtingGeometry, wallsGeometry } from './surfaces';
 import { disposeTree, type World } from './types';
 
@@ -79,6 +80,12 @@ export function createRoom(q: Quality): Room {
   desk.object3D.position.z = deskZ;
   group.add(desk.object3D);
   const deskMat = desk.wood;
+
+  // Walls, boards and wood are matte: the room's reflection would only lift them out of the dark. Brass keeps it.
+  group.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (mat?.isMeshStandardMaterial && mat.metalness === 0) scaleReflection(mat, 0);
+  });
 
   const blobTex = q.shadows ? null : blobTexture();
   const blobMat = blobTex

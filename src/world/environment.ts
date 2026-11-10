@@ -24,3 +24,20 @@ export function createEnvironment(renderer: THREE.WebGLRenderer, bulb: THREE.Vec
   }
   return { texture: target.texture, dispose: () => target.dispose() };
 }
+
+/**
+ * Scales how much of the room's reflection one material shows; 0 mutes it. three.js ignores a
+ * material's own `envMapIntensity` when the reflection comes from the scene, so this patches the shader.
+ */
+export function scaleReflection(material: THREE.MeshStandardMaterial, factor: number): void {
+  const compile = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    compile.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <envmap_physical_pars_fragment>',
+      THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapIntensity', `(envMapIntensity * ${factor.toFixed(3)})`),
+    );
+  };
+  material.customProgramCacheKey = () => `${key}|reflection ${factor}`;
+}
