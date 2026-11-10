@@ -21,3 +21,16 @@ export function disposeTree(root: Object3D): void {
     }
   });
 }
+
+/** Keeps every map under a subtree sharp when the surface is seen at a grazing angle. */
+export function setAnisotropy(root: Object3D, level: number): void {
+  root.traverse((child) => {
+    const mats = ([] as unknown[]).concat((child as { material?: unknown }).material ?? []);
+    for (const m of mats as Record<string, unknown>[]) {
+      for (const v of Object.values(m)) {
+        const tex = v as { isTexture?: boolean; anisotropy: number } | null;
+        if (tex && typeof tex === 'object' && tex.isTexture) tex.anisotropy = level;
+      }
+    }
+  });
+}

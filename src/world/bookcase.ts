@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Quality } from '../config/quality';
 import type { DeskWoodMaps, Room } from './room';
 import { unpackBytes } from './shelfPack';
-import { disposeTree, type World } from './types';
+import { disposeTree, setAnisotropy, type World } from './types';
 
 export const BOOKCASE_URL = '/models/bookshelf.bin';
 
@@ -38,6 +38,9 @@ export async function loadBookcase(
   })) as ArrayBuffer;
   const glb = unpackBytes(new Uint8Array(packed));
   const gltf = await new GLTFLoader(manager).parseAsync(glb.buffer as ArrayBuffer, '');
+
+  // Before the desk wood leaves the tree: its maps want this most, on a top seen edge-on.
+  setAnisotropy(gltf.scene, 8);
 
   const group = new THREE.Group();
   group.name = 'bookcase';

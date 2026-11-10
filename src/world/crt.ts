@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Quality } from '../config/quality';
 import type { Room } from './room';
 import { flatPositions, planarUVs } from './screenUV';
-import { disposeTree, type World } from './types';
+import { disposeTree, setAnisotropy, type World } from './types';
 
 export const MODEL_URL = '/models/crt.glb';
 const MONITOR_WIDTH = 0.38;
@@ -43,6 +43,7 @@ export async function loadCrt(
     if (e.lengthComputable && e.total > 0) onBytes?.(e.loaded / e.total);
   });
   const model = gltf.scene;
+  setAnisotropy(model, 8);
   const pivot = new THREE.Group();
   pivot.name = 'crt';
   pivot.add(model);

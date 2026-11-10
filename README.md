@@ -63,11 +63,12 @@ Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings
 `public/models/crt.glb` is built from the Sketchfab source in `assets-src/crt/`:
 
 ```bash
-sh scripts/build-model.sh
+npm run build:crt
 ```
 
-It converts textures to WebP (max 1024 px) and keeps every mesh separate. The terminal is drawn
-on the `Monitor_Glass` mesh, so that mesh must survive the pipeline.
+It converts textures to WebP (colour and normal maps at 1024 px, roughness maps at 512 px), drops
+the maps the site never shows and keeps every mesh separate. The terminal is drawn on the
+`Monitor_Glass` mesh, so that mesh must survive the pipeline.
 
 ## The bookcase
 

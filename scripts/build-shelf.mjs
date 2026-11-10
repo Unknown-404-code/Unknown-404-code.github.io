@@ -13,6 +13,8 @@ import { packBytes } from '../src/world/shelfPack.ts';
 const SOURCE = 'assets-src/shelf/Old_Dusty_Bookshelf.glb';
 const OUTPUT = 'public/models/bookshelf.bin';
 const SHELF_TEX = 1024;
+/** The web is a few faint threads: it needs less. */
+const WEB_TEX = 512;
 const WEBP_QUALITY = 80;
 /** A long dark wood strip in the 4096² atlas. */
 const DESK_CROP = { left: 1872, top: 3745, width: 2033, height: 322 };
@@ -108,11 +110,14 @@ const deskMesh = doc.createMesh('Desk_Wood').addPrimitive(doc.createPrimitive().
 root.listScenes()[0].addChild(doc.createNode('Desk_Wood').setMesh(deskMesh));
 
 // Webs carry alpha in their base colour but are declared opaque in the file.
-webs.listPrimitives()[0].getMaterial().setAlphaMode('BLEND').setDoubleSided(true);
+// Threads that thin carry no relief worth a normal map.
+const webMat = webs.listPrimitives()[0].getMaterial().setAlphaMode('BLEND').setDoubleSided(true).setNormalTexture(null);
+const webColor = webMat.getBaseColorTexture();
 
 for (const tex of root.listTextures()) {
   if (tex.getName().startsWith('Desk_Wood')) continue;
-  const data = await webp(sharp(Buffer.from(tex.getImage())).resize(SHELF_TEX, SHELF_TEX), tex.getMimeType() === 'image/png');
+  const size = tex === webColor ? WEB_TEX : SHELF_TEX;
+  const data = await webp(sharp(Buffer.from(tex.getImage())).resize(size, size), tex.getMimeType() === 'image/png');
   tex.setImage(new Uint8Array(data)).setMimeType('image/webp');
 }
 
