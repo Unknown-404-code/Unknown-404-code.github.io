@@ -93,6 +93,14 @@ export const site: SiteContent = {
       sourceUrl: 'https://github.com/quoteunquoteapps/CourierPrime',
     },
     {
+      title: 'IM Fell English SC font',
+      author: 'Igino Marini',
+      authorUrl: 'https://iginomarini.com/fell/',
+      license: 'SIL Open Font License 1.1',
+      licenseUrl: 'https://openfontlicense.org/',
+      sourceUrl: 'https://fonts.google.com/specimen/IM+Fell+English+SC',
+    },
+    {
       title: 'three.js',
       author: 'three.js authors',
       license: 'MIT',

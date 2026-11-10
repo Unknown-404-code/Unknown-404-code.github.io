@@ -2,17 +2,20 @@ import * as THREE from 'three';
 import type { Project } from '../config/projects';
 import type { Quality } from '../config/quality';
 import { rng } from '../core/random';
+import { colorTexture, dataTexture } from '../core/textures';
 import { disposeTree, type World } from '../world/types';
 import { blockGeometry, boardGeometry, spineArcLength, spineGeometry } from './bookGeometry';
 import { BOOK } from './bookPose';
 import { bookStyle, type BookStyle } from './bookStyle';
+import { boardArt, edgeArt, measureTitle, pastedownArt, spineArt, type CoverSizes } from './coverArt';
+import { grainNormalMap, type PartArt } from './leather';
 import { PAPER_MARGIN, PAPER_W } from './pageLeaf';
 import { spineLayout, type SpineLayout } from './spineLayout';
 
 export const BOOK_FONT = '"Courier Prime", "Courier New", monospace';
 const COVER_T = 0.004;
 const BEVEL = 0.0015;
-const SPINE = { bulge: 0.006, bandHeight: 0.006, bandRise: 0.0015 };
+const SPINE = { bulge: 0.004, bandHeight: 0.006, bandRise: 0.0015 };
 /**
  * How far an open stack's lowest leaves stick out past its top sheet, per metre of stack depth.
  * The reading camera is close, so anything less hides behind the top sheet.
@@ -22,8 +25,8 @@ const FAN = 0.7;
 const TURN_IN = 0.003;
 /** Share of the page's reading light that the boards, pastedowns and page edges take. */
 const FRAME_LIGHT = 0.8;
-const MIN_ACROSS_PX = 34;
-const GOLD = '#d8b25a';
+/** Smallest title that may run across a spine, as a share of the spine canvas's height. */
+const MIN_ACROSS = 0.033;
 
 export interface BookMesh extends World {
   project: Project;
@@ -43,28 +46,26 @@ export interface BookMesh extends World {
   redrawTitles(): void;
 }
 
-/** A material that can glow with its own picture, for the reading light. */
-function selfLit(params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ emissive: '#ffffff', emissiveIntensity: 0, ...params });
+/** Leather, cloth or paper painted on two canvases. It can glow with its own picture, for the reading light. */
+function partMaterial(grain: THREE.Texture): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, normalMap: grain, normalScale: new THREE.Vector2(0.6, 0.6), emissive: '#ffffff', emissiveIntensity: 0 });
 }
 
-function canvasOf(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(w);
-  canvas.height = Math.round(h);
-  return [canvas, canvas.getContext('2d')!];
-}
-
-function setMap(mat: THREE.MeshStandardMaterial, canvas: HTMLCanvasElement): void {
+function setArt(mat: THREE.MeshStandardMaterial, art: PartArt): void {
   mat.map?.dispose();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  mat.map = mat.emissiveMap = tex;
+  mat.roughnessMap?.dispose();
+  mat.map = mat.emissiveMap = colorTexture(art.color);
+  mat.roughnessMap = mat.metalnessMap = dataTexture(art.data);
   mat.needsUpdate = true;
 }
 
-export function createBookMesh(project: Project, index: number, _q: Quality): BookMesh {
+/** Plain painted paper: a pastedown or the page edges. */
+function paperMaterial(canvas: HTMLCanvasElement, roughness: number): THREE.MeshStandardMaterial {
+  const map = colorTexture(canvas);
+  return new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0, roughness });
+}
+
+export function createBookMesh(project: Project, index: number, q: Quality): BookMesh {
   const style = bookStyle(project, index);
   const H = project.cover.height ?? BOOK.pageH;
   const T = project.cover.thickness ?? (BOOK.minThick + BOOK.maxThick) / 2;
@@ -77,67 +78,35 @@ export function createBookMesh(project: Project, index: number, _q: Quality): Bo
   const root = new THREE.Group();
   root.name = `book-${project.id}`;
 
-  const spinePx = { w: Math.round((1024 * arc) / H), h: 1024 };
-  const measureCtx = canvasOf(1, 1)[1];
-  const layoutTitle = (): SpineLayout => {
-    measureCtx.font = `100px ${BOOK_FONT}`;
-    return spineLayout({
+  const size: CoverSizes = { height: H, width: W, thickness: T, arc, scale: q.textureScale };
+  const spinePx = { w: Math.round((1024 * q.textureScale * arc) / H), h: Math.round(1024 * q.textureScale) };
+  const layoutTitle = (over: { force?: 'across' | 'along' } = {}): SpineLayout =>
+    spineLayout({
       heightPx: spinePx.h,
       widthPx: spinePx.w,
       bands: style.bands,
       title: project.title,
-      measure: (text) => measureCtx.measureText(text).width / 100,
-      minAcrossPx: MIN_ACROSS_PX,
+      measure: measureTitle,
+      minAcrossPx: MIN_ACROSS * spinePx.h,
       force: project.cover.title,
+      ...over,
     });
-  };
-  // Band positions depend only on the title's fit, which a late font barely moves: fix them now.
+  // The bands are built into the spine's shape, so they are fixed by the first layout. A font that
+  // arrives later may change the title's size, but not whether it runs across or along.
   const layout = layoutTitle();
 
-  const spineMat = selfLit({ roughness: 0.68 });
-  const frontMat = selfLit({ roughness: 0.68 });
-  const backMat = selfLit({ roughness: 0.72, color: style.leather, emissive: style.leather });
-  const pastedownMat = selfLit({ roughness: 0.9, color: '#6f5a3d', emissive: '#6f5a3d' });
-  const blockMat = selfLit({ roughness: 0.95, color: '#cfc4a8', emissive: '#cfc4a8' });
+  const grain = grainNormalMap(q);
+  const spineMat = partMaterial(grain);
+  const frontMat = partMaterial(grain);
+  const backMat = partMaterial(grain);
+  setArt(backMat, boardArt('back', project, style, size, q.reflections));
+  const pastedownMat = paperMaterial(pastedownArt(style, size), 0.85);
+  const blockMat = paperMaterial(edgeArt(style.edges), 0.9);
 
   const drawTitles = () => {
-    const fit = layoutTitle().title;
-    const [spineCanvas, sc] = canvasOf(spinePx.w, spinePx.h);
-    sc.fillStyle = style.leather;
-    sc.fillRect(0, 0, spinePx.w, spinePx.h);
-    sc.fillStyle = GOLD;
-    for (const at of layout.rules) {
-      for (const side of [-1, 1]) sc.fillRect(0, (at + side * 0.016) * spinePx.h - 2, spinePx.w, 4);
-    }
-    sc.textAlign = 'center';
-    sc.textBaseline = 'middle';
-    sc.font = `${fit.px}px ${BOOK_FONT}`;
-    const mid = ((layout.titleBox.top + layout.titleBox.bottom) / 2) * spinePx.h;
-    if (fit.mode === 'across') {
-      fit.lines.forEach((line, i) => sc.fillText(line, spinePx.w / 2, mid + (i - (fit.lines.length - 1) / 2) * fit.px));
-    } else {
-      sc.save();
-      sc.translate(spinePx.w / 2, mid);
-      sc.rotate(Math.PI / 2); // reads top to bottom, as English spines do
-      sc.fillText(fit.lines[0] ?? '', 0, 0);
-      sc.restore();
-    }
-    setMap(spineMat, spineCanvas);
-
-    const frontW = 512;
-    const frontH = Math.round((frontW * H) / W);
-    const [frontCanvas, fc] = canvasOf(frontW, frontH);
-    fc.fillStyle = style.leather;
-    fc.fillRect(0, 0, frontW, frontH);
-    fc.strokeStyle = fc.fillStyle = GOLD;
-    fc.lineWidth = 4;
-    fc.strokeRect(frontW * 0.07, frontH * 0.05, frontW * 0.86, frontH * 0.9);
-    const facePx = Math.min(90, (frontW * 0.78) / Math.max(measureCtx.measureText(project.title).width / 100, 0.01));
-    fc.font = `${facePx}px ${BOOK_FONT}`;
-    fc.textAlign = 'center';
-    fc.textBaseline = 'middle';
-    fc.fillText(project.title, frontW / 2, frontH * 0.32);
-    setMap(frontMat, frontCanvas);
+    const title = layoutTitle({ force: layout.title.mode }).title;
+    setArt(spineMat, spineArt(style, { ...layout, title }, size, q.reflections));
+    setArt(frontMat, boardArt('front', project, style, size, q.reflections));
   };
   drawTitles();
 

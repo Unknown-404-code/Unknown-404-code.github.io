@@ -9,6 +9,7 @@ import { createComposer } from './core/composer';
 import { createRoom, ROOM } from './world/room';
 import { createBulb } from './world/bulb';
 import { createDust } from './world/dust';
+import { createEnvironment, ENV_INTENSITY } from './world/environment';
 import { loadCrt } from './world/crt';
 import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
@@ -94,8 +95,16 @@ async function boot() {
   const dust = createDust(q, bulb.cone);
   const ambient = new THREE.AmbientLight('#ffd9b0', AMBIENT.room);
   scene.add(room.object3D, bulb.object3D, dust.object3D, ambient);
+  // A faint reflection of the room, for plastic, glass and gilt. It dims and flickers with the bulb.
+  let env = q.reflections ? timed(() => createEnvironment(renderer, bulb.cone.apex)) : null;
+  scene.environment = env?.texture ?? null;
+  const setBulb = (level: number) => {
+    bulb.setLevel(level);
+    dust.setLevel(level);
+    scene.environmentIntensity = ENV_INTENSITY * level;
+  };
 
-  const fontReady = Promise.all([document.fonts.load('16px VGA'), document.fonts.load('16px "Courier Prime"')]).catch(() => undefined);
+  const fontReady = Promise.all([document.fonts.load('16px VGA'), document.fonts.load('16px "Courier Prime"'), document.fonts.load('16px "IM Fell English SC"')]).catch(() => undefined);
   let crt: Awaited<ReturnType<typeof loadCrt>>;
   try {
     crt = await loadCrt(loader.manager, q, room, (f) => loader.progress(f * 0.5));
@@ -197,8 +206,7 @@ async function boot() {
     reader,
     fade: $('#fade'),
     setDim(a) {
-      bulb.setLevel(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
-      dust.setLevel(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
+      setBulb(THREE.MathUtils.lerp(1, READING_DIM.bulb, a));
       ambient.intensity = AMBIENT.shelf * THREE.MathUtils.lerp(1, READING_DIM.ambient, a);
     },
     onLeave: leaveShelf,
@@ -233,8 +241,7 @@ async function boot() {
     q,
     screen: crt.screenInfo,
     setLight(level) {
-      bulb.setLevel(level);
-      dust.setLevel(level);
+      setBulb(level);
       crtMat.uniforms.uReflection.value = level;
     },
     setScreenPower(p) {
@@ -255,8 +262,7 @@ async function boot() {
   });
 
   // Compile every program with the lights on so the first flicker doesn't stall.
-  bulb.setLevel(1);
-  dust.setLevel(1);
+  setBulb(1);
   camera.position.set(stations.doorway.position.x, stations.doorway.position.y, stations.doorway.position.z);
   camera.lookAt(stations.doorway.lookAt.x, stations.doorway.lookAt.y, stations.doorway.lookAt.z);
   // The composer renders into a render target, which uses different (linear, untone-mapped)
@@ -310,6 +316,11 @@ async function boot() {
     showFallback('context', fallbackRoot);
   });
   onContextRestored(() => {
+    if (env) {
+      env.dispose();
+      env = createEnvironment(renderer, bulb.cone.apex);
+      scene.environment = env.texture;
+    }
     hideFallback(fallbackRoot);
     loop.resume();
   });
