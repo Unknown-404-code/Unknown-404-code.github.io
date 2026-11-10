@@ -25,8 +25,11 @@ const FAN = 0.7;
 const TURN_IN = 0.003;
 /** Share of the page's reading light that the boards, pastedowns and page edges take. */
 const FRAME_LIGHT = 0.8;
-/** Smallest title that may run across a spine, as a share of the spine canvas's height. */
-const MIN_ACROSS = 0.033;
+/**
+ * Smallest title that may run across a spine, as a share of the spine canvas's height. Below this
+ * its capitals are under 9 CSS px at the shelf on a 1280 × 800 screen, so the title runs along.
+ */
+const MIN_ACROSS = 0.039;
 
 export interface BookMesh extends World {
   project: Project;

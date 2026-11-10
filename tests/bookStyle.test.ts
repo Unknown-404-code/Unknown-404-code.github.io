@@ -49,6 +49,12 @@ describe('bookStyle', () => {
     expect(bookStyle(p('a', { color: '#1c2f52' }), 1).leather).toBe('#1c2f52');
   });
 
+  it('always labels a leather too pale for gilt lettering to read on', () => {
+    for (const color of ['#ffffff', '#e8dcc0']) {
+      for (let i = 0; i < 5; i++) expect(bookStyle(p('a', { color }), i).label).not.toBeNull();
+    }
+  });
+
   it('never picks a label close to the leather, even for black or white', () => {
     for (const color of ['#000000', '#ffffff', '#6b1d1b', '#20382a', '#1a1512', '#7a5a34']) {
       for (let i = 0; i < 5; i++) {

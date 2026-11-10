@@ -6,8 +6,9 @@
  * adds a little variation of its own. Anything can be set by hand on the project's `cover`.
  */
 import type { Project } from '../config/projects';
-import { colorDistance } from '../core/color';
+import { colorDistance, contrastRatio } from '../core/color';
 import { hashString, rng } from '../core/random';
+import { GOLD } from './leather';
 
 /** Leather all over; leather spine and corners over marbled paper; leather spine over cloth. */
 export type Binding = 'full' | 'half' | 'quarter';
@@ -51,12 +52,16 @@ const CLOTHS = ['#4a4436', '#3d4a45', '#4f3b34', '#39404d'];
 /** A label nearer than this to the leather would not read as a separate piece. */
 const LABEL_CONTRAST = 60;
 
+/** Gilt lettering needs a dark label on leather it contrasts with less than this. */
+const GILT_CONTRAST = 2;
+
 const cycle = <T>(list: readonly T[], index: number): T => list[((index % list.length) + list.length) % list.length];
 
 function labelFor(index: number, leather: string): string | null {
+  const bare = contrastRatio(GOLD, leather) >= GILT_CONTRAST;
   for (let step = 0; step < LABELS.length; step++) {
     const label = cycle(LABELS, index + step);
-    if (label === null || colorDistance(label, leather) >= LABEL_CONTRAST) return label;
+    if (label === null ? bare : colorDistance(label, leather) >= LABEL_CONTRAST) return label;
   }
   return null;
 }

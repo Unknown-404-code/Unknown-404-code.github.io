@@ -133,19 +133,24 @@ export function paintWear(p: Painter, leather: string, amount: number, zones: { 
       const y = zone.y + p.random() * zone.h;
       const r = Math.min(zone.w, zone.h) * (0.35 + p.random() * 0.9);
       const strength = amount * (0.35 + p.random() * 0.5);
-      const fade = p.color.createRadialGradient(x, y, 0, x, y, r);
+      // Rubbing runs along an edge, so each patch is a streak along its zone, not a round spot.
+      const stretch = 1.5 + p.random() * 2.5;
+      const [sx, sy] = zone.w > zone.h ? [stretch, 1] : [1, stretch];
+      const fade = p.color.createRadialGradient(0, 0, 0, 0, 0, r);
       fade.addColorStop(0, pale);
       fade.addColorStop(1, `${pale}00`);
       p.color.save();
+      p.color.translate(x, y);
+      p.color.scale(sx, sy);
       p.color.globalAlpha = strength;
       p.color.fillStyle = fade;
-      p.color.fillRect(x - r, y - r, r * 2, r * 2);
+      p.color.fillRect(-r, -r, r * 2, r * 2);
       p.color.restore();
       p.data.save();
       p.data.globalAlpha = strength * 0.7;
       p.data.fillStyle = dataStyle(0.88, 0);
       p.data.beginPath();
-      p.data.arc(x, y, r * 0.7, 0, Math.PI * 2);
+      p.data.ellipse(x, y, r * 0.7 * sx, r * 0.7 * sy, 0, 0, Math.PI * 2);
       p.data.fill();
       p.data.restore();
     }
