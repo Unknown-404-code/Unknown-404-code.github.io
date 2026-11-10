@@ -5,7 +5,19 @@
  * `pages` holds one list of blocks per page, and each block lands as a tilted paper scrap or a
  * taped-in photo. Positions are chosen for you and stay the same on every visit. To place a block
  * yourself, add `at: { x, y, w, rot }`: x, y and w are fractions of the page, rot is in degrees.
+ *
+ * `cover.color` is the leather. Every book is also bound a little differently, chosen for you from
+ * its place on the shelf. To choose yourself, add any of these to `cover`:
+ *   binding: 'full' (all leather), 'half' (leather spine and corners, marbled sides) or 'quarter'
+ *            (leather spine, cloth sides)
+ *   bands:   5, 4 or 3 raised bands across the spine, or 0 for a smooth spine with gilt lines
+ *   label:   the colour of the title label, such as '#6b1d1b', or null to letter the spine itself
+ *   tool:    the ornament stamped on the spine: 'lozenge', 'fleuron', 'star', 'rosette' or 'none'
+ *   edges:   the page edges: 'plain', 'sprinkled' (red speckles) or 'gilt'
+ *   wear:    0 for nearly new, 1 for badly rubbed
+ *   title:   'across' the spine on a label, or 'along' it; chosen by the title's length otherwise
  */
+import type { Bands, Binding, Edges, Tool } from '../book/bookStyle';
 
 export interface Placement {
   x: number;
@@ -22,7 +34,18 @@ export interface Project {
   id: string;
   title: string;
   summary: string;
-  cover: { color: string; height?: number; thickness?: number };
+  cover: {
+    color: string;
+    height?: number;
+    thickness?: number;
+    binding?: Binding;
+    bands?: Bands;
+    label?: string | null;
+    tool?: Tool;
+    edges?: Edges;
+    wear?: number;
+    title?: 'across' | 'along';
+  };
   pages: Block[][];
   links: { label: string; url: string }[];
 }
