@@ -8,8 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "build:shelf": "node --experimental-strip-types scripts/build-shelf.mjs",
-    "build:crt": "node scripts/build-crt.mjs"
+    "build:shelf": "node --experimental-strip-types scripts/build-shelf.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

@@ -1,18 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Quality } from '../config/quality';
-import { scaleReflection } from './environment';
-import { addPlasticGrain } from './plasticGrain';
 import type { Room } from './room';
 import { flatPositions, planarUVs } from './screenUV';
-import { disposeTree, setAnisotropy, type World } from './types';
+import { disposeTree, type World } from './types';
 
 export const MODEL_URL = '/models/crt.glb';
 const MONITOR_WIDTH = 0.38;
-/** The moulded plastic parts, by material name. */
-/** Pale plastic takes less of the room's reflection: at full strength it lifts the whole desk out of the dark. */
-const PLASTIC_REFLECTION = 0.35;
-const PLASTIC = new Set(['Monitor_Cream', 'PC_Cream', 'PC_Front_Cream', 'Ucupaint_Keyboard_Creme', 'Mouse_Cream']);
 
 /** Screen UV axes in the glass mesh's local space (depth is local X). Verified visually in Task 8. */
 export const SCREEN_UV = { uAxis: 1 as const, vAxis: 2 as const, flipU: true, flipV: true };
@@ -49,7 +43,6 @@ export async function loadCrt(
     if (e.lengthComputable && e.total > 0) onBytes?.(e.loaded / e.total);
   });
   const model = gltf.scene;
-  setAnisotropy(model, 8);
   const pivot = new THREE.Group();
   pivot.name = 'crt';
   pivot.add(model);
@@ -83,11 +76,6 @@ export async function loadCrt(
     if (!m.isMesh) return;
     m.castShadow = q.shadows && m !== screen;
     m.receiveShadow = q.shadows;
-    const mat = m.material as THREE.MeshStandardMaterial;
-    if (q.reflections && PLASTIC.has(mat.name)) {
-      addPlasticGrain(mat);
-      scaleReflection(mat, PLASTIC_REFLECTION);
-    }
   });
 
   // 4. Fresh planar UVs on the glass so a canvas maps onto it 1:1.
