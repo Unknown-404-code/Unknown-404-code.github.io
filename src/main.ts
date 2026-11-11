@@ -163,8 +163,11 @@ async function boot() {
     else if (e.type === 'credits') credits.open();
   };
   const terminal: Terminal = new Terminal({ ...grid, site, onEffect, onLine: (l) => mirror.line(l) });
-  const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect);
-  const crtMat = createCrtMaterial(termCanvas.texture, q, grid.rows);
+  const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect, q.tier === 'high' ? 1536 : 1024);
+  // The bulb hangs above the glass, so its true mirror image never reaches the chair. The glass reflects
+  // a point over the visitor's right shoulder instead, which puts the glint in the top right corner.
+  const reflected = crt.screenInfo.center.clone().add(new THREE.Vector3(0.45, 0.635, 0)).addScaledVector(crt.screenInfo.normal, 0.787);
+  const crtMat = createCrtMaterial(termCanvas.texture, q, grid.rows, reflected);
   crt.screen.material = crtMat;
   termCanvas.draw(terminal);
 

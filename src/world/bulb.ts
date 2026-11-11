@@ -93,7 +93,7 @@ export function createBulb(q: Quality, o: BulbOptions): Bulb {
   light.position.set(o.x, o.hangY - 0.01, o.z);
   if (q.shadows) {
     light.castShadow = true;
-    light.shadow.mapSize.set(512, 512);
+    light.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
     light.shadow.bias = -0.0005;
     light.shadow.normalBias = 0.02;
     light.shadow.radius = 4;

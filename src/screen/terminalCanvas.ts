@@ -35,10 +35,11 @@ export interface TerminalCanvas {
 /**
  * Draws the terminal on a fixed glyph grid inset by SCREEN_PAD. The font size is chosen so one
  * glyph advance equals one cell, then stretched vertically so block characters tile row to row.
+ * `cap` is the widest the canvas may be, in pixels.
  */
-export function createTerminalCanvas(maxWidth: number, aspect: number): TerminalCanvas {
+export function createTerminalCanvas(maxWidth: number, aspect: number, cap = 1024): TerminalCanvas {
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(Math.min(1024, maxWidth));
+  canvas.width = Math.round(Math.min(cap, maxWidth));
   canvas.height = Math.round(canvas.width / aspect);
   const ctx = canvas.getContext('2d')!;
   const texture = new THREE.CanvasTexture(canvas);

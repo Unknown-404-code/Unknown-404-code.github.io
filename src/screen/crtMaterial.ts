@@ -4,9 +4,14 @@ import { CURVATURE } from './screenMapping';
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorldPos = world.xyz;
+    vWorldNormal = mat3(modelMatrix) * normal;
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 
@@ -21,7 +26,12 @@ const fragment = /* glsl */ `
   uniform float uGlow;
   uniform float uReflection;
   uniform vec3 uReflectColor;
+  uniform vec3 uBulbPos;
+  uniform float uMaskStrength;
+  uniform vec2 uTexSize;
   varying vec2 vUv;
+  varying vec3 vWorldPos;
+  varying vec3 vWorldNormal;
 
   vec2 barrel(vec2 uv, float k) {
     vec2 c = uv * 2.0 - 1.0;
@@ -51,13 +61,22 @@ const fragment = /* glsl */ `
     float vignette = smoothstep(0.85, 0.25, length(fromCenter * vec2(1.0, 1.15)));
 
     vec3 phosphor = col * scan * flicker * band * uGlow * uBrightness;
+    // Shadow mask: one red, green and blue stripe per pixel of the picture. It fades out before the
+    // stripes get finer than the display's own pixels, where they would shimmer.
+    float column = uv.x * uTexSize.x;
+    float mask = uMaskStrength * (1.0 - smoothstep(0.35, 0.9, fwidth(column)));
+    vec3 triad = 0.5 + 0.5 * cos(6.2831853 * (column - vec3(0.0, 1.0, 2.0) / 3.0));
+    phosphor *= mix(vec3(1.0), triad, mask) * (1.0 + 0.5 * mask);
     vec3 tube = vec3(0.003, 0.009, 0.004);
     vec3 color = (tube + phosphor) * mix(0.35, 1.0, vignette) * inside;
 
-    // glass: a faint glare across the top and the bulb's warm reflection
-    float glare = smoothstep(0.55, 1.0, vUv.y) * smoothstep(1.0, 0.0, vUv.x) * 0.025;
-    float spot = exp(-dot((vUv - vec2(0.62, 0.9)) * vec2(1.0, 1.3), (vUv - vec2(0.62, 0.9)) * vec2(1.0, 1.3)) * 140.0);
-    color += (vec3(glare) + uReflectColor * spot * 0.35) * uReflection;
+    // Glass: the room's light mirrored where the eye would see it, a halo round that, and a sheen at grazing angles.
+    vec3 n = normalize(vWorldNormal);
+    vec3 view = normalize(cameraPosition - vWorldPos);
+    float toward = max(dot(reflect(-view, n), normalize(uBulbPos - vWorldPos)), 0.0);
+    float bulb = pow(toward, 220.0) + 0.06 * pow(toward, 24.0);
+    float sheen = 0.05 * pow(1.0 - max(dot(n, view), 0.0), 3.0);
+    color += (uReflectColor * bulb + vec3(sheen)) * uReflection;
 
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -76,12 +95,17 @@ export interface CrtUniforms {
   uGlow: { value: number };
   uReflection: { value: number };
   uReflectColor: { value: THREE.Color };
+  uBulbPos: { value: THREE.Vector3 };
+  uMaskStrength: { value: number };
+  uTexSize: { value: THREE.Vector2 };
   [name: string]: THREE.IUniform;
 }
 
 export type CrtMaterial = THREE.ShaderMaterial & { uniforms: CrtUniforms };
 
-export function createCrtMaterial(map: THREE.Texture, q: Quality, rows: number): CrtMaterial {
+/** `bulb` is the point of light the glass mirrors, in world space. */
+export function createCrtMaterial(map: THREE.Texture, q: Quality, rows: number, bulb: THREE.Vector3): CrtMaterial {
+  const image = map.image as { width: number; height: number };
   const uniforms: CrtUniforms = {
     uMap: { value: map },
     uTime: { value: 0 },
@@ -93,6 +117,9 @@ export function createCrtMaterial(map: THREE.Texture, q: Quality, rows: number):
     uGlow: { value: 2.6 },
     uReflection: { value: 0 },
     uReflectColor: { value: new THREE.Color('#ffb36b') },
+    uBulbPos: { value: bulb.clone() },
+    uMaskStrength: { value: q.reflections ? 0.14 : 0 },
+    uTexSize: { value: new THREE.Vector2(image.width, image.height) },
   };
   return new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms }) as CrtMaterial;
 }
