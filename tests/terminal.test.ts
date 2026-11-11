@@ -353,3 +353,37 @@ describe('Terminal run() ordering (final review)', () => {
     expect(aboutEcho).toBeGreaterThan(helpEnd);
   });
 });
+
+describe('onUnknown', () => {
+  const run = (onUnknown: (raw: string) => boolean, ...cmds: string[]) => {
+    const t = new Terminal({ cols: 64, rows: 22, site, onEffect: vi.fn(), onUnknown });
+    t.boot();
+    t.finishTyping();
+    for (const c of cmds) t.run(c);
+    t.finishTyping();
+    return t;
+  };
+
+  it('lets onUnknown claim a command', () => {
+    const onUnknown = vi.fn(() => true);
+    const t = run(onUnknown, 'Dev Thing');
+    expect(onUnknown).toHaveBeenCalledWith('Dev Thing');
+    expect(t.view().some((l) => l.text.includes('Bad command'))).toBe(false);
+  });
+
+  it('still says Bad command when onUnknown declines', () => {
+    const t = run(() => false, 'nope');
+    expect(t.view().some((l) => l.text === 'Bad command or file name')).toBe(true);
+  });
+
+  it('does not offer built-ins or menu entries to onUnknown', () => {
+    const onUnknown = vi.fn(() => true);
+    run(onUnknown, 'help', 'about');
+    expect(onUnknown).not.toHaveBeenCalled();
+  });
+
+  it('keeps dev out of help', () => {
+    const t = run(() => false, 'help');
+    expect(t.view().some((l) => /dev/.test(l.text))).toBe(false);
+  });
+});

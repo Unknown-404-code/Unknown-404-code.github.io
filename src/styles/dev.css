@@ -1,0 +1,145 @@
+/* Dev mode: the password box, the DEV badge and the forms. Loaded in development only. */
+
+.dev-badge {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  padding: 2px 8px;
+  border: 1px solid var(--phosphor-dim);
+  background: var(--tube);
+  color: var(--phosphor);
+  font: 14px var(--font-term);
+  letter-spacing: 0.1em;
+  pointer-events: none;
+}
+
+.dev-login,
+.dev-form {
+  color: var(--phosphor);
+  background: var(--tube);
+  border: 1px solid var(--phosphor-dim);
+  box-shadow: 0 0 40px rgba(140, 255, 90, 0.12);
+  font: 17px/1.5 var(--font-term);
+}
+.dev-login::backdrop,
+.dev-form::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.dev-login {
+  padding: 20px 24px;
+}
+.dev-login label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dev-form {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow-y: auto;
+}
+.dev-form h2,
+.dev-form h3 {
+  margin: 0 0 12px;
+  font-weight: normal;
+  color: var(--phosphor-bright);
+}
+.dev-form h2 {
+  font-size: 22px;
+}
+.dev-form h3 {
+  margin-top: 20px;
+  font-size: 18px;
+}
+.dev-form__alert {
+  margin: 0 0 12px;
+  color: var(--filament);
+}
+.dev-form__alert:empty {
+  display: none;
+}
+.dev-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.dev-form__field small,
+.dev-form legend {
+  color: var(--phosphor-dim);
+}
+.dev-form__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.dev-form__pair[hidden] {
+  display: none;
+}
+.dev-form__item,
+.dev-form fieldset {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px dashed var(--phosphor-dim);
+}
+.dev-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dev-form__preview {
+  max-width: 160px;
+  max-height: 120px;
+  object-fit: contain;
+  border: 1px solid var(--phosphor-dim);
+}
+
+.dev-login input,
+.dev-form input,
+.dev-form textarea,
+.dev-form select,
+.dev-form button {
+  padding: 6px 8px;
+  color: var(--phosphor-bright);
+  background: var(--ink);
+  border: 1px solid var(--phosphor-dim);
+  font: inherit;
+}
+.dev-form input[type='color'] {
+  width: 64px;
+  height: 36px;
+  padding: 2px;
+}
+.dev-form input[readonly] {
+  color: var(--phosphor-dim);
+}
+.dev-form ::file-selector-button {
+  margin-right: 10px;
+  padding: 4px 8px;
+  color: var(--phosphor-bright);
+  background: var(--tube);
+  border: 1px solid var(--phosphor-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.dev-form button {
+  cursor: pointer;
+}
+.dev-form button[type='submit'] {
+  border-color: var(--phosphor);
+}
+.dev-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dev-login input:focus-visible,
+.dev-form :focus-visible {
+  outline: 2px solid var(--phosphor);
+  outline-offset: 1px;
+}

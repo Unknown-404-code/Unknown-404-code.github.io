@@ -1,0 +1,274 @@
+[
+  {
+    "id": "lantern",
+    "title": "Lantern",
+    "summary": "A sample project: a tiny tool that lights up the slow parts of a website.",
+    "cover": {
+      "color": "#6b1f1f",
+      "thickness": 0.062
+    },
+    "pages": [
+      [
+        {
+          "kind": "text",
+          "text": "This is placeholder text. Lantern is a made-up project, here to show how a page feels."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-1.svg",
+          "alt": "Sample dashboard screenshot",
+          "caption": "the first working version"
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "The problem: pages felt slow, and nobody could say which part."
+        },
+        {
+          "kind": "text",
+          "text": "The idea: colour every part of the page by how long it took."
+        }
+      ],
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-2.svg",
+          "alt": "Sample results screenshot"
+        },
+        {
+          "kind": "text",
+          "text": "Swap this for what you actually learned while building it."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Built with whatever you built it with. Keep each scrap short."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-3.svg",
+          "alt": "Sample settings screenshot",
+          "caption": "settings, late at night"
+        }
+      ]
+    ],
+    "links": [
+      {
+        "label": "see it live",
+        "url": "https://example.com/lantern"
+      },
+      {
+        "label": "read the source",
+        "url": "https://example.com/lantern/source"
+      }
+    ]
+  },
+  {
+    "id": "orchard",
+    "title": "Orchard",
+    "summary": "A sample project: a small app for tracking which trees need attention.",
+    "cover": {
+      "color": "#1f4a33",
+      "height": 0.255,
+      "thickness": 0.052
+    },
+    "pages": [
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-2.svg",
+          "alt": "Sample map screenshot",
+          "caption": "every tree, on one map"
+        },
+        {
+          "kind": "text",
+          "text": "Placeholder again. A book can hold as many pages as you need."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Short scraps read better than long ones."
+        },
+        {
+          "kind": "text",
+          "text": "Three or four on a page is about right."
+        },
+        {
+          "kind": "text",
+          "text": "Two is fine too."
+        }
+      ],
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-1.svg",
+          "alt": "Sample list screenshot"
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-3.svg",
+          "alt": "Sample detail screenshot"
+        }
+      ]
+    ],
+    "links": [
+      {
+        "label": "see it live",
+        "url": "https://example.com/orchard"
+      }
+    ]
+  },
+  {
+    "id": "tidewatch",
+    "title": "Tidewatch",
+    "summary": "A sample project: a dashboard for tide and weather data.",
+    "cover": {
+      "color": "#1c2f52",
+      "thickness": 0.07
+    },
+    "pages": [
+      [
+        {
+          "kind": "text",
+          "text": "Sample text for a sample project. This book has no links, so its last page is a plain goodbye."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-3.svg",
+          "alt": "Sample chart screenshot"
+        }
+      ],
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-1.svg",
+          "alt": "Sample overview screenshot",
+          "caption": "the overview"
+        },
+        {
+          "kind": "text",
+          "text": "What was hard about it? Say that here."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "What would you do differently now?"
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-2.svg",
+          "alt": "Sample comparison screenshot"
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "The end of this sample."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "One more sample page, so this book runs a little longer than the others."
+        }
+      ]
+    ],
+    "links": []
+  },
+  {
+    "id": "paper-trail",
+    "title": "Paper Trail",
+    "summary": "A sample project: a command line tool that keeps notes next to your code.",
+    "cover": {
+      "color": "#5a3d1e",
+      "height": 0.262,
+      "thickness": 0.056
+    },
+    "pages": [
+      [
+        {
+          "kind": "text",
+          "text": "Placeholder. A command line tool could show a terminal screenshot here."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-1.svg",
+          "alt": "Sample terminal screenshot"
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Who is it for? One line is enough."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/sample-2.svg",
+          "alt": "Sample notes screenshot",
+          "caption": "notes next to the code"
+        }
+      ]
+    ],
+    "links": [
+      {
+        "label": "read the source",
+        "url": "https://example.com/paper-trail"
+      }
+    ]
+  },
+  {
+    "id": "waypoint",
+    "title": "Waypoint",
+    "summary": "A sample project: a planner for long walks.",
+    "cover": {
+      "color": "#2e2a2a",
+      "height": 0.25,
+      "thickness": 0.06
+    },
+    "pages": [
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-3.svg",
+          "alt": "Sample route screenshot",
+          "caption": "a planned route"
+        },
+        {
+          "kind": "text",
+          "text": "More placeholder text, tilted on purpose."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Replace this with a real story: what you made, and why."
+        },
+        {
+          "kind": "text",
+          "text": "Then add the screenshots that prove it."
+        }
+      ],
+      [
+        {
+          "kind": "image",
+          "src": "/projects/sample-2.svg",
+          "alt": "Sample elevation screenshot"
+        },
+        {
+          "kind": "text",
+          "text": "The last sample page."
+        }
+      ]
+    ],
+    "links": [
+      {
+        "label": "see it live",
+        "url": "https://example.com/waypoint"
+      }
+    ]
+  }
+]

@@ -20,6 +20,8 @@ export interface TerminalOptions {
   onEffect: (e: TerminalEffect) => void;
   /** Called once per line committed to the output (for the screen-reader mirror). */
   onLine?: (line: TermLine) => void;
+  /** Offered every command the terminal does not know. Return true to take it and silence the usual reply. */
+  onUnknown?: (raw: string) => boolean;
   now?: () => Date;
 }
 
@@ -63,6 +65,7 @@ export class Terminal {
   private readonly onEffect: (e: TerminalEffect) => void;
   private readonly now: () => Date;
   private readonly onLine?: (line: TermLine) => void;
+  private readonly onUnknown?: (raw: string) => boolean;
   private out: TermLine[] = [];
   private queue: QueueItem[] = [];
   /** Line currently being typed out (not yet in `out`). */
@@ -83,6 +86,7 @@ export class Terminal {
     this.onEffect = o.onEffect;
     this.now = o.now ?? (() => new Date());
     this.onLine = o.onLine;
+    this.onUnknown = o.onUnknown;
   }
 
   private commit(line: TermLine): void {
@@ -377,6 +381,7 @@ export class Terminal {
         return;
       }
       default:
+        if (this.onUnknown?.(raw)) return;
         reply(['Bad command or file name']);
     }
   }

@@ -29,9 +29,11 @@ command help, contact links and credits. Also update the `<title>` and descripti
 
 ## Your projects
 
-Each project is a book on the shelf. Edit [`src/config/projects.ts`](src/config/projects.ts): title,
-cover colour, a list of blocks per page, and links. Put screenshots in `public/projects/` and give
-each one alt text. The book, its layout and the classic view all come from that file. The current
+Each project is a book on the shelf. Edit [`src/config/projects.json`](src/config/projects.json),
+or use [dev mode](#dev-mode): title, cover colour, a list of blocks per page, and links. The options
+are described in [`src/config/projects.ts`](src/config/projects.ts). Put screenshots in `public/projects/` and give
+each one alt text. The book, its layout and the classic view all come from that file. Certificates work the same way,
+from [`src/config/certificates.json`](src/config/certificates.json) and `public/certificates/`. The current
 entries are samples.
 
 `cover.color` is the leather. Each book is also bound a little differently, chosen from its place
@@ -49,6 +51,33 @@ on the shelf. To choose yourself, add any of these to `cover`:
 
 Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings.ts).
 
+## Dev mode
+
+A hidden editor for the site owner. It exists only while `npm run dev` is running on your own PC.
+The published site contains none of it: no command, no password, no way to save.
+
+1. Create `.env.local` next to `package.json` with one line: `DEV_PASSWORD=your-password`. Git ignores
+   this file. Restart `npm run dev` after changing it.
+2. In the terminal on the CRT, type `dev` and enter the password. `help` does not list this command.
+3. A `DEV` mark appears in the corner and these commands work:
+
+| Command | Does |
+|---|---|
+| `dev help` | Lists the dev commands |
+| `add cert` | Hangs a new certificate |
+| `edit cert <id>` | Changes a certificate |
+| `add project` | Shelves a new project |
+| `edit project <id>` | Changes a project |
+| `logout` | Leaves dev mode |
+
+Saving writes `src/config/certificates.json` or `projects.json` and puts images in
+`public/certificates/` or `public/projects/`; the page reloads to show the result. Commit and deploy
+as usual. To delete or reorder entries, edit the JSON file.
+
+The dev server answers dev mode requests only from this PC and this page, makes a guesser wait after
+five wrong passwords, accepts only PNG, JPEG and WebP images up to 5 MB, and checks every field
+before it writes. `npm test` builds the site and fails if any dev mode code is in it.
+
 ## How it fits together
 
 | Area | Files |
@@ -61,6 +90,7 @@ Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings
 | A book: covers, bending pages, layout, page art | `src/book/` |
 | Selecting, taking and reading a book | `src/shelf/` |
 | Loader, skip, credits, fallback, screen-reader mirror | `src/ui/` |
+| Dev mode: commands, forms, server rules | `src/dev/`, `scripts/devModePlugin.ts`, `scripts/devModeRules.ts` |
 
 ## Add a new part of the room
 
@@ -70,6 +100,9 @@ Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings
    and add it to the scene in `src/main.ts`.
 3. In `src/config/site.ts`, set `station: 'shelf'` on the menu entry. Choosing that entry in the
    terminal now flies the camera there (`director.goTo('shelf')`).
+4. Keep its content in a JSON file under `src/config/` and make it editable in dev mode: a validator
+   in `scripts/devModeRules.ts`, a kind in `scripts/devModePlugin.ts`, and a form and commands in
+   `src/dev/`.
 
 ## The 3D model
 

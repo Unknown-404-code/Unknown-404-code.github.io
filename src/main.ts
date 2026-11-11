@@ -165,7 +165,15 @@ async function boot() {
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
   };
-  const terminal: Terminal = new Terminal({ ...grid, site, onEffect, onLine: (l) => mirror.line(l) });
+  // Dev mode's hook. It stays empty in the published site: see the development-only block below.
+  let devUnknown: ((raw: string) => boolean) | undefined;
+  const terminal: Terminal = new Terminal({
+    ...grid,
+    site,
+    onEffect,
+    onLine: (l) => mirror.line(l),
+    onUnknown: (raw) => devUnknown?.(raw) ?? false,
+  });
   const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect, q.tier === 'high' ? 1536 : 1024);
   // The bulb hangs above the glass, so its true mirror image never reaches the chair. The glass reflects
   // a point over the visitor's right shoulder instead, which puts the glint in the top right corner.
@@ -258,6 +266,7 @@ async function boot() {
         if (url) verify.href = url;
       },
       onLeave: leaveShelf,
+      onPan: () => director.reframe(),
     }),
   );
   scene.add(wall.object3D);
@@ -266,7 +275,6 @@ async function boot() {
     fillRoom(AMBIENT.wall, timings.flyToShelf);
     wall.enter();
   }
-      onPan: () => director.reframe(),
 
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
@@ -374,6 +382,7 @@ async function boot() {
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
   if (import.meta.env.DEV) {
+    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
     Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });

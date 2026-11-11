@@ -1,0 +1,262 @@
+/**
+ * The dev mode forms: one modal panel for a certificate, one for a project. Development only.
+ * Everything typed is put on the page as text or a field value, never as HTML. Images wait in the
+ * browser until Save, then go up just before the entry itself; the dev server checks all of it again.
+ */
+import type { Certificate } from '../config/certificates';
+import type { Project } from '../config/projects';
+import type { ApiFailure, DevApi } from './devApi';
+import type { DevForms } from './devMode';
+import { certToFields, emptyBlock, fieldsToCert, fieldsToProject, projectToFields, uploadName, type BlockFields } from './formModel';
+import { slugify } from './shared';
+
+type Outcome = { ok: true } | ApiFailure;
+const problem = (error: string): ApiFailure => ({ ok: false, error, status: 400 });
+
+function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Partial<HTMLElementTagNameMap[K]> = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+
+/** A labelled text field that writes each change back through `set`. */
+function field(label: string, value: string, set: (v: string) => void, o: { type?: string; long?: boolean; readOnly?: boolean; hint?: string } = {}) {
+  const input = o.long ? h('textarea', { value, rows: 3 }) : h('input', { type: o.type ?? 'text', value, readOnly: !!o.readOnly });
+  input.spellcheck = o.type !== 'url';
+  input.addEventListener('input', () => set(input.value));
+  const row = h('label', { className: 'dev-form__field' }, h('span', {}, label), input);
+  if (o.hint) row.append(h('small', {}, o.hint));
+  return { row, input };
+}
+
+const button = (text: string, onClick: () => void) => {
+  const b = h('button', { type: 'button', textContent: text });
+  b.addEventListener('click', onClick);
+  return b;
+};
+
+/** An image chooser with a preview. The chosen file stays here until Save. */
+function imageField(label: string, current: string, onPick: (file: File) => void) {
+  const preview = h('img', { className: 'dev-form__preview', alt: '' });
+  preview.hidden = !current;
+  if (current) preview.src = current;
+  const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp' });
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    onPick(file);
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+  });
+  return h('label', { className: 'dev-form__field' }, h('span', {}, label), input, h('small', {}, 'PNG, JPEG or WebP, 5 MB at most'), preview);
+}
+
+/** The shared panel: title, error line, fields, Save and Cancel. */
+function panel(title: string, body: Node[], save: () => Promise<Outcome>, onSessionLost: () => void): void {
+  const alert = h('p', { className: 'dev-form__alert' });
+  alert.setAttribute('role', 'alert');
+  const saveButton = h('button', { type: 'submit', textContent: 'Save' });
+  const form = h('form', {}, ...body, h('div', { className: 'dev-form__actions' }, saveButton, button('Cancel', () => shut())));
+  form.noValidate = true;
+  const dialog = h('dialog', { className: 'dev-form' }, h('h2', { textContent: title }), alert, form);
+  dialog.setAttribute('aria-label', title);
+  // Removed by hand as well as on 'close': a closed panel must never linger in the page.
+  const shut = () => {
+    dialog.close();
+    dialog.remove();
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (saveButton.disabled) return;
+    saveButton.disabled = true;
+    alert.textContent = '';
+    void save()
+      .catch((): Outcome => problem('Something went wrong while saving'))
+      .then((result) => {
+        saveButton.disabled = false;
+        if (result.ok) return shut(); // the dev server's reload shows the result
+        if (result.status === 401) {
+          shut();
+          return onSessionLost();
+        }
+        alert.textContent = result.error;
+        dialog.scrollTop = 0;
+      });
+  });
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+/** The id field: follows the title on a new entry until it is edited by hand; fixed on an existing one. */
+function idField(f: { id: string; title: string }, isNew: boolean) {
+  let byHand = false;
+  const id = field('Id', f.id, (v) => ((f.id = v), (byHand = true)), {
+    readOnly: !isNew,
+    hint: isNew ? 'Lower case letters, digits and dashes. Cannot be changed later.' : 'Cannot be changed.',
+  });
+  const title = field('Title', f.title, (v) => {
+    f.title = v;
+    if (isNew && !byHand) id.input.value = f.id = slugify(v);
+  });
+  return { id, title };
+}
+
+export function createDevForms(o: { api: DevApi; certificates: Certificate[]; projects: Project[]; onSessionLost: () => void }): DevForms {
+  const { api } = o;
+
+  function cert(id?: string): void {
+    const original = o.certificates.find((c) => c.id === id);
+    const f = certToFields(original);
+    let file: File | null = null;
+    const { id: idRow, title } = idField(f, !original);
+
+    const width = field('Width in metres', f.width, (v) => (f.width = v));
+    const height = field('Height in metres', f.height, (v) => (f.height = v));
+    const custom = h('div', { className: 'dev-form__pair' }, width.row, height.row);
+    const paper = h(
+      'select',
+      {},
+      h('option', { value: 'a4-landscape', textContent: 'A4 on its side' }),
+      h('option', { value: 'a4-portrait', textContent: 'A4 upright' }),
+      h('option', { value: 'custom', textContent: 'Another size' }),
+    );
+    paper.value = f.paper;
+    custom.hidden = f.paper !== 'custom';
+    paper.addEventListener('change', () => {
+      f.paper = paper.value as typeof f.paper;
+      custom.hidden = f.paper !== 'custom';
+    });
+
+    panel(
+      original ? `Edit certificate: ${original.id}` : 'Add certificate',
+      [
+        title.row,
+        idRow.row,
+        field('Issuer', f.issuer, (v) => (f.issuer = v)).row,
+        field('Date', f.date, (v) => (f.date = v), { hint: 'As it should read, such as 2026 or March 2026' }).row,
+        field('Verify link', f.url, (v) => (f.url = v), { type: 'url', hint: 'Optional. Must start with https:// or http://' }).row,
+        imageField('Image', f.image, (picked) => (file = picked)),
+        h('label', { className: 'dev-form__field' }, h('span', {}, 'Paper'), paper, h('small', {}, "Match the image's shape")),
+        custom,
+      ],
+      async () => {
+        if (!f.id.trim()) {
+          idRow.input.focus();
+          return problem('id is required');
+        }
+        if (file) {
+          const up = await api.upload('cert', uploadName(f.id), file);
+          if (!up.ok) return up;
+          f.image = up.path;
+          file = null;
+        }
+        return api.save('cert', original ? 'edit' : 'add', fieldsToCert(f, original));
+      },
+      o.onSessionLost,
+    );
+  }
+
+  function project(id?: string): void {
+    const original = o.projects.find((p) => p.id === id);
+    const f = projectToFields(original);
+    const files = new WeakMap<BlockFields, File>();
+    const { id: idRow, title } = idField(f, !original);
+
+    const links = h('div', { className: 'dev-form__list' });
+    const drawLinks = () => {
+      links.replaceChildren(
+        ...f.links.map((link, i) =>
+          h(
+            'div',
+            { className: 'dev-form__item' },
+            h(
+              'div',
+              { className: 'dev-form__pair' },
+              field('Label', link.label, (v) => (link.label = v)).row,
+              field('Link', link.url, (v) => (link.url = v), { type: 'url' }).row,
+            ),
+            button('Remove link', () => (f.links.splice(i, 1), drawLinks())),
+          ),
+        ),
+        button('Add link', () => (f.links.push({ label: '', url: '' }), drawLinks())),
+      );
+    };
+
+    const pages = h('div', { className: 'dev-form__list' });
+    const drawBlock = (page: BlockFields[], block: BlockFields, j: number) => {
+      const body =
+        block.kind === 'text'
+          ? [field('Note', block.text, (v) => (block.text = v), { long: true }).row]
+          : [
+              imageField('Image', block.src, (picked) => files.set(block, picked)),
+              field('Alt text', block.alt, (v) => (block.alt = v), { hint: 'What the image shows, for screen readers' }).row,
+              field('Caption', block.caption, (v) => (block.caption = v), { hint: 'Optional' }).row,
+            ];
+      return h('div', { className: 'dev-form__item' }, ...body, button('Remove', () => (page.splice(j, 1), drawPages())));
+    };
+    const drawPages = () => {
+      pages.replaceChildren(
+        ...f.pages.map((page, i) =>
+          h(
+            'fieldset',
+            {},
+            h('legend', { textContent: `Page ${i + 1}` }),
+            ...page.map((block, j) => drawBlock(page, block, j)),
+            h(
+              'div',
+              { className: 'dev-form__actions' },
+              button('Add note', () => (page.push(emptyBlock('text')), drawPages())),
+              button('Add image', () => (page.push(emptyBlock('image')), drawPages())),
+              button('Remove page', () => (f.pages.splice(i, 1), drawPages())),
+            ),
+          ),
+        ),
+        button('Add page', () => (f.pages.push([emptyBlock('text')]), drawPages())),
+      );
+    };
+    drawLinks();
+    drawPages();
+
+    panel(
+      original ? `Edit project: ${original.id}` : 'Add project',
+      [
+        title.row,
+        idRow.row,
+        field('Summary', f.summary, (v) => (f.summary = v), { long: true }).row,
+        field('Cover colour', f.color, (v) => (f.color = v), { type: 'color' }).row,
+        h('h3', { textContent: 'Pages' }),
+        pages,
+        h('h3', { textContent: 'Links' }),
+        links,
+      ],
+      async () => {
+        if (!f.id.trim()) {
+          idRow.input.focus();
+          return problem('id is required');
+        }
+        for (const [i, page] of f.pages.entries()) {
+          for (const block of page) {
+            if (block.kind !== 'image') continue;
+            const file = files.get(block);
+            if (!file && !block.src) return problem(`Page ${i + 1}: choose an image, or remove the empty image`);
+            if (!file) continue;
+            const up = await api.upload('project', uploadName(f.id), file);
+            if (!up.ok) return up;
+            block.src = up.path;
+            files.delete(block);
+          }
+        }
+        return api.save('project', original ? 'edit' : 'add', fieldsToProject(f, original));
+      },
+      o.onSessionLost,
+    );
+  }
+
+  return { cert, project };
+}

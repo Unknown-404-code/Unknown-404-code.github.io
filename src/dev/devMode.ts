@@ -1,0 +1,147 @@
+/**
+ * Dev mode: the hidden `dev` command and what it unlocks. Development only. main.ts loads this
+ * behind import.meta.env.DEV, so none of it is in the published site, and the password is checked
+ * by the dev server (scripts/devModePlugin.ts), never here.
+ *
+ * Adding a new part to the site? Give its content a JSON file and add its commands and form here.
+ */
+import type { Certificate } from '../config/certificates';
+import type { Project } from '../config/projects';
+import type { Terminal } from '../screen/terminal';
+import type { DevApi } from './devApi';
+
+export interface DevForms {
+  cert(id?: string): void;
+  project(id?: string): void;
+}
+
+export interface DevModeDeps {
+  api: DevApi;
+  askPassword: () => Promise<string | null>;
+  print: (text: string) => void;
+  forms: DevForms;
+  badge: (on: boolean) => void;
+  certIds: () => string[];
+  projectIds: () => string[];
+}
+
+export interface DevMode {
+  /** Terminal hook: true when dev mode took the command. */
+  onUnknown(raw: string): boolean;
+  /** Picks the session back up after a reload. */
+  restore(): Promise<void>;
+  /** The server no longer knows us (it restarted, or the session was replaced). */
+  sessionLost(): void;
+}
+
+// The same words the terminal uses, so a wrong password looks like a command that does not exist.
+const UNKNOWN = 'Bad command or file name';
+const HELP = [
+  '  dev help            List the dev commands',
+  '  add cert            Hang a new certificate',
+  '  edit cert <id>      Change a certificate',
+  '  add project         Shelve a new project',
+  '  edit project <id>   Change a project',
+  '  logout              Leave dev mode',
+];
+
+export function createDevMode(d: DevModeDeps): DevMode {
+  let on = false;
+  let asking = false;
+
+  const set = (next: boolean) => {
+    on = next;
+    d.badge(next);
+  };
+
+  async function login(): Promise<void> {
+    if (asking) return;
+    asking = true;
+    try {
+      const password = await d.askPassword();
+      if (password === null) return;
+      if (await d.api.login(password)) {
+        set(true);
+        d.print('Dev mode on. Type dev help.');
+      } else d.print(UNKNOWN);
+    } catch {
+      d.print(UNKNOWN);
+    } finally {
+      asking = false;
+    }
+  }
+
+  function edit(what: string, id: string): boolean {
+    if (what === 'cert') {
+      if (d.certIds().includes(id)) d.forms.cert(id);
+      else d.print(`No such certificate: ${id}`);
+    } else {
+      if (d.projectIds().includes(id)) d.forms.project(id);
+      else d.print(`No such project: ${id}`);
+    }
+    return true;
+  }
+
+  return {
+    onUnknown(raw) {
+      const words = raw.trim().toLowerCase().split(/\s+/);
+      const cmd = words.join(' ');
+      if (!on) {
+        if (cmd !== 'dev') return false;
+        void login();
+        return true;
+      }
+      if (cmd === 'dev') d.print('Dev mode is on. Type dev help.');
+      else if (cmd === 'dev help') HELP.forEach(d.print);
+      else if (cmd === 'add cert') d.forms.cert(undefined);
+      else if (cmd === 'add project') d.forms.project(undefined);
+      else if (words.length === 3 && words[0] === 'edit' && (words[1] === 'cert' || words[1] === 'project')) return edit(words[1], words[2]);
+      else if (cmd === 'logout') {
+        set(false);
+        void d.api.logout().catch(() => {});
+        d.print('Dev mode off.');
+      } else return false;
+      return true;
+    },
+    async restore() {
+      if (await d.api.session().catch(() => false)) set(true);
+    },
+    sessionLost() {
+      set(false);
+      d.print('Dev session ended. Type dev to log in again.');
+    },
+  };
+}
+
+/** Wires dev mode to the real terminal, server and page. Returns the terminal's onUnknown hook. */
+export async function initDevMode(ctx: {
+  terminal: Terminal;
+  certificates: Certificate[];
+  projects: Project[];
+}): Promise<(raw: string) => boolean> {
+  await import('../styles/dev.css');
+  const [{ devApi }, { askPassword }, { createDevForms }] = await Promise.all([
+    import('./devApi'),
+    import('./devLogin'),
+    import('./devForms'),
+  ]);
+
+  const badge = document.createElement('div');
+  badge.className = 'dev-badge';
+  badge.textContent = 'DEV';
+  badge.setAttribute('aria-hidden', 'true');
+  badge.hidden = true;
+  document.body.append(badge);
+
+  const dev: DevMode = createDevMode({
+    api: devApi,
+    askPassword,
+    print: (text) => ctx.terminal.print(text),
+    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, onSessionLost: () => dev.sessionLost() }),
+    badge: (on) => (badge.hidden = !on),
+    certIds: () => ctx.certificates.map((c) => c.id),
+    projectIds: () => ctx.projects.map((p) => p.id),
+  });
+  await dev.restore();
+  return dev.onUnknown;
+}

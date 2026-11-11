@@ -1,0 +1,63 @@
+[
+  {
+    "id": "sample-1",
+    "title": "Sample Certificate One",
+    "issuer": "A made-up academy",
+    "date": "2026",
+    "url": "https://example.com/verify/1"
+  },
+  {
+    "id": "sample-2",
+    "title": "Sample Certificate Two",
+    "issuer": "A made-up institute",
+    "date": "2025",
+    "size": {
+      "width": 0.21,
+      "height": 0.297
+    }
+  },
+  {
+    "id": "sample-3",
+    "title": "Sample Certificate Three",
+    "issuer": "A made-up school",
+    "date": "2025",
+    "size": {
+      "width": 0.279,
+      "height": 0.216
+    },
+    "url": "https://example.com/verify/3"
+  },
+  {
+    "id": "sample-4",
+    "title": "Sample Certificate Four",
+    "issuer": "A made-up course",
+    "date": "2024",
+    "size": {
+      "width": 0.2,
+      "height": 0.15
+    }
+  },
+  {
+    "id": "sample-5",
+    "title": "Sample Certificate Five",
+    "issuer": "A made-up academy",
+    "date": "2024",
+    "url": "https://example.com/verify/5"
+  },
+  {
+    "id": "sample-6",
+    "title": "Sample Certificate Six",
+    "issuer": "A made-up institute",
+    "date": "2023",
+    "size": {
+      "width": 0.21,
+      "height": 0.297
+    }
+  },
+  {
+    "id": "test",
+    "title": "test",
+    "issuer": "test",
+    "date": "test"
+  }
+]
