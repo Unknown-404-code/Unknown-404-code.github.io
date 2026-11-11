@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFaces, firstSpread, FILLER_LEAVES, lastSpread, spreadFaces } from '../src/book/bookPages';
+import { buildFaces, farthestFace, firstSpread, FILLER_LEAVES, lastSpread, spreadFaces, turnFaces } from '../src/book/bookPages';
 import type { Block, Project } from '../src/config/projects';
 
 const note: Block = { kind: 'text', text: 'x' };
@@ -10,6 +10,22 @@ const project = (pageCount: number): Project => ({
   cover: { color: '#000' },
   pages: Array.from({ length: pageCount }, () => [note]),
   links: [],
+});
+
+describe('pages kept drawn', () => {
+  it('names the pages a turn either way would show', () => {
+    expect(turnFaces(7, 20)).toEqual([15, 16, 11, 12]);
+  });
+
+  it('leaves out pages the book does not have', () => {
+    expect(turnFaces(0, 20)).toEqual([1, 2]);
+    expect(turnFaces(10, 20)).toEqual([17, 18]);
+  });
+
+  it('gives up the page farthest from the one being drawn', () => {
+    expect(farthestFace([11, 12, 13, 14, 15, 16], 17)).toBe(11);
+    expect(farthestFace([11, 12, 13, 14, 15, 16], 10)).toBe(16);
+  });
 });
 
 describe('bookPages', () => {

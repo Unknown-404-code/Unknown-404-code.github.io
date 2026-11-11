@@ -55,7 +55,7 @@ function compartments(at: number[]): [number, number][] {
 function titleLines(title: string): string[] {
   const text = title.trim().replace(/\s+/g, ' ');
   if (!text) return [];
-  const spaces = [...text].flatMap((c, i) => (c === ' ' ? [i] : []));
+  const spaces = Array.from(text.matchAll(/ /g), (m) => m.index);
   if (!spaces.length) return [text];
   const cut = spaces.reduce((best, i) => (Math.abs(i - text.length / 2) < Math.abs(best - text.length / 2) ? i : best));
   return [text.slice(0, cut), text.slice(cut + 1)];
@@ -94,14 +94,17 @@ export function spineLayout(input: SpineInput): SpineLayout {
   if (px < minPx) {
     px = minPx;
     // Longest opening of the title that fits with an ellipsis after it.
+    // Whole characters, so an emoji is never cut in half.
+    const chars = Array.from(text);
+    const opening = (count: number) => `${chars.slice(0, count).join('').trimEnd()}…`;
     let lo = 0;
-    let hi = text.length;
+    let hi = chars.length;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
-      if (measure(`${text.slice(0, mid).trimEnd()}…`) * px <= panelPx) lo = mid;
+      if (measure(opening(mid)) * px <= panelPx) lo = mid;
       else hi = mid - 1;
     }
-    shown = `${text.slice(0, lo).trimEnd()}…`;
+    shown = opening(lo);
   }
   return {
     bands: input.bands ? ends : [],

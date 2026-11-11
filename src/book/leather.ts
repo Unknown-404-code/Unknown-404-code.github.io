@@ -202,7 +202,10 @@ export function gilt(p: Painter, wear: number, draw: (ctx: CanvasRenderingContex
   scratch.height = p.h;
   const ctx = scratch.getContext('2d')!;
   ctx.fillStyle = ctx.strokeStyle = p.metalGilt ? GOLD : mixHex(GOLD, '#e8cf8a', 0.25);
+  // A title along the spine turns the canvas; the wear and the metal pass must not turn with it.
+  ctx.save();
   draw(ctx);
+  ctx.restore();
   // Wear the leaf away in specks.
   ctx.globalCompositeOperation = 'destination-out';
   const specks = Math.round(((wear * p.w * p.h) / 900) * 1.4);

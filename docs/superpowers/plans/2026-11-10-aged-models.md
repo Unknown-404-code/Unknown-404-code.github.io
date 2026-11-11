@@ -102,6 +102,27 @@ Not as planned, or not measured:
 - The phone tier's textures total 81.4 MB (88.0 when reading), 30% under the desktop figure rather than half: the monitor's and bookcase's own maps are not halved.
 - `worstFrameMs` and the time to draw a page were not measured. The browser pane used for the checks throttles frames, so its timings mean nothing. Measure them in a visible window before relying on the 1536 px terminal canvas.
 
+## After the review
+
+The whole-branch review found three faults, all fixed: gold on a title along the spine kept the leather's roughness, a page turn drew two pages on its first frame, and a title with an emoji could be cut through the emoji.
+
+Left for later, none of them urgent:
+
+- The slimmed shelf squeezes each book's depth, but the spine layout still gets the full spine width (`src/main.ts`, where the books are made).
+- Band count and title direction are fixed before the title font loads, so covers are painted twice (`src/main.ts`, `src/book/bookMesh.ts`).
+- On pale leather the front board's title is gold straight on leather, about 1.9:1 against white, and not in capitals (`src/book/coverArt.ts`).
+- Every book's pages have the same foxing: the seed is the page number alone (`src/book/pageArt.ts`). Add the book's `style.seed`.
+- `#fff` and named colours are read wrongly without a warning (`src/core/color.ts`).
+- Disposing one book would dispose the grain normal map all books share, and the plastic grain texture is never disposed (`src/world/types.ts`, `src/world/plasticGrain.ts`).
+- The shadow mask still shows at about 80% strength when its stripes are two display pixels wide (`src/screen/crtMaterial.ts`). Not seen to shimmer in still views; not checked in motion.
+- No test proves `scaleReflection` and `addPlasticGrain` change the shader.
+- `tests/spineLayout.test.ts`: the across-title size check is looser than the code's 0.62 cap, and the stand-in `measure` counts code units.
+- The frozen shadow map is not redrawn after the graphics context is restored (`src/main.ts`; call `bulb.freezeShadows()`). Older than this branch.
+- A stray doc comment in `src/world/crt.ts`.
+- The glass mirrors a point over the visitor's shoulder, not the bulb, so the uniform name `uBulbPos` no longer says what it holds.
+
+Not checked: frame times for a page turn, for typing and for the glint under the pointer; Arabic titles with letter spacing; the low tier's look at half-size textures; whether the photo tint stays within the planned 8%.
+
 ---
 
 ### Task 1: Foundations

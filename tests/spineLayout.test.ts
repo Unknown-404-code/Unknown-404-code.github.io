@@ -51,6 +51,16 @@ describe('spineLayout', () => {
     }
   });
 
+  it('never cuts an emoji in half', () => {
+    const loneSurrogate = /[�-�](?![�-�])|(?<![�-�])[�-�]/;
+    expect(spineLayout({ ...base, title: '🚀 Rocket' }).title.lines).toEqual(['🚀', 'Rocket']);
+    for (const count of [150, 151]) {
+      const cut = spineLayout({ ...base, title: 'x' + '🚀'.repeat(count) }).title.lines[0];
+      expect(cut.endsWith('…')).toBe(true);
+      expect(loneSurrogate.test(cut)).toBe(false);
+    }
+  });
+
   it('cuts an absurd title with an ellipsis', () => {
     const l = spineLayout({ ...base, title: 'x'.repeat(500) });
     expect(l.title.lines[0].endsWith('…')).toBe(true);

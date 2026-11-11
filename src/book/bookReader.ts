@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import type { Project } from '../config/projects';
 import { timings } from '../config/timings';
-import { buildFaces, FILLER_LEAVES, firstSpread, lastSpread, spreadFaces, type Face } from './bookPages';
+import { buildFaces, FILLER_LEAVES, firstSpread, lastSpread, spreadFaces, turnFaces, type Face } from './bookPages';
 import type { BookMesh } from './bookMesh';
 import type { BookStyle } from './bookStyle';
 import { BOOK } from './bookPose';
@@ -118,6 +118,20 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     turners.forEach((t) => (t.object3D.position.z = top));
   };
 
+  let warming = 0;
+  /** Draws the pages a turn either way would show, one at a time between frames, so the turn itself draws none. */
+  const warmTurns = (s: number) => {
+    const run = ++warming;
+    const todo = turnFaces(s, faces.length);
+    const next = () => {
+      // A newer spread, a closed book or a move under way: that spread warms its own pages when it settles.
+      if (run !== warming || !book || busy || !todo.length) return;
+      art.prepare(todo.shift()!);
+      setTimeout(next, 50);
+    };
+    setTimeout(next, 50);
+  };
+
   const showSpread = (s: number) => {
     spread = s;
     const [left, right] = spreadFaces(s);
@@ -126,6 +140,7 @@ export function createBookReader(art: PageArt, reducedMotion: boolean): BookRead
     restRight.setFaces(art.texture(right), null);
     showBlocks(s);
     seat();
+    warmTurns(s);
   };
 
   /** Puts a sheet in the air between two spreads, with the page beneath it already showing. */

@@ -30,6 +30,16 @@ export function spreadFaces(spread: number): [left: number, right: number] {
   return [2 * spread - 1, 2 * spread];
 }
 
+/** The pages a turn either way from `spread` brings into view, forward turn first. */
+export function turnFaces(spread: number, faceCount: number): number[] {
+  return [...spreadFaces(spread + 1), ...spreadFaces(spread - 1)].filter((face) => face >= 0 && face < faceCount);
+}
+
+/** The page farthest from `face`: the one to give up when another must be drawn. */
+export function farthestFace(drawn: number[], face: number): number {
+  return drawn.reduce((far, f) => (Math.abs(f - face) > Math.abs(far - face) ? f : far));
+}
+
 export function firstSpread(): number {
   return FILLER_LEAVES;
 }

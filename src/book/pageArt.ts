@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Project } from '../config/projects';
-import type { Face } from './bookPages';
+import { farthestFace, type Face } from './bookPages';
 import type { PageArt } from './bookReader';
 import { createImageCache, loadImage } from './imageCache';
 import { drawMarbling } from './marbling';
@@ -52,7 +52,6 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
 
   let project: Project | null = null;
   let faces: Face[] = [];
-  /** Oldest first. */
   let drawn: Drawn[] = [];
   let drawnPx = 0;
 
@@ -101,7 +100,12 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
     }
     paint(d);
     drawn.push(d);
-    while (drawn.length > CANVASES) recycle(drawn.shift()!);
+    // The pages in view and one turn either way are six neighbours, so the farthest page is never one of them.
+    while (drawn.length > CANVASES) {
+      const far = farthestFace(drawn.map((x) => x.face), index);
+      const at = drawn.findIndex((x) => x.face === far);
+      recycle(drawn.splice(at, 1)[0]);
+    }
     return d;
   };
 
@@ -132,10 +136,7 @@ export function createPageArt(pagePixels: () => number, upload: (texture: THREE.
       if (face.kind === 'endpaper' && endpapers) return endpapers[spineOnLeft ? 0 : 1];
       if (face.kind === 'blank' || face.kind === 'endpaper') return spineOnLeft ? blank : blankLeft;
       const found = drawn.find((d) => d.face === index);
-      if (!found) return draw(index).texture;
-      // Most recently used goes last, so it is the last to be recycled.
-      drawn = [...drawn.filter((d) => d !== found), found];
-      return found.texture;
+      return (found ?? draw(index)).texture;
     },
     close() {
       drawn.forEach(recycle);
