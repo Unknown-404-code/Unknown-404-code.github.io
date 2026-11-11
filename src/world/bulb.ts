@@ -5,6 +5,8 @@ import { disposeTree, type World } from './types';
 
 /** Candela at level 1. Tuned in the browser against the dark-room mood. */
 export const MAX_CD = 5;
+/** Candela of the light the lit floor throws back up, at level 1. */
+const BOUNCE_CD = 1;
 const BULB_EMISSIVE = 14;
 const WARM = new THREE.Color('#ffb36b');
 
@@ -100,6 +102,12 @@ export function createBulb(q: Quality, o: BulbOptions): Bulb {
   }
   group.add(light);
 
+  // The floor's bounce. The bulb hangs behind the desk's front edge, so nothing else reaches the drawer and legs.
+  // It sits under the floor, in front of the desk: the floor faces away from it and stays as the bulb lit it.
+  const bounce = new THREE.PointLight('#ffb070', 0, 1.7, 2);
+  bounce.position.set(o.x, -0.35, o.z + 0.55);
+  group.add(bounce);
+
   // Faint additive light cone from the bulb down to the desk.
   const axisLength = o.hangY - o.floorY;
   const radius = axisLength * 0.62;
@@ -135,6 +143,7 @@ export function createBulb(q: Quality, o: BulbOptions): Bulb {
     setLevel(v: number) {
       level = THREE.MathUtils.clamp(v, 0, 1.2);
       light.intensity = MAX_CD * level;
+      bounce.intensity = BOUNCE_CD * level;
       glassMat.emissiveIntensity = BULB_EMISSIVE * level;
       coneMat.uniforms.uOpacity.value = 0.08 * level;
       cone.visible = level > 0.001;
