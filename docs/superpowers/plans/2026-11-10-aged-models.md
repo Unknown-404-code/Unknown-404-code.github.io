@@ -79,6 +79,29 @@ Measured before any change on a 1280 × 800 viewport at pixel ratio 1.5 (reading
 
 The `wall` view was moved to position 0.9, 1.5, −0.3 looking at −0.3, 1.45, −2.0, because the corner first chosen is almost black.
 
+## Results
+
+Measured after the last task on the same 1280 × 800 viewport at pixel ratio 1.5 (reading too, not on the baseline's taller viewport). Start-up generation took 176 ms against a limit of 250. Scene textures total 116.0 MB in every view but reading.
+
+| View | Calls | Triangles | Textures MB | Mean luminance |
+|---|---|---|---|---|
+| shelf | 45 | 12,962 | 116.0 | 20.81 |
+| reading | 52 | 16,104 | 127.8 | 113.65 |
+| doorway | 60 | 16,342 | 116.0 | 14.67 |
+| monitor | 53 | 14,734 | 116.0 | 54.03 |
+| terminal | 34 | 9,806 | 116.0 | 84.41 |
+| desk | 37 | 11,310 | 116.0 | 50.12 |
+| wall | 36 | 11,414 | 116.0 | 50.61 |
+| books | 43 | 12,514 | 116.0 | 14.22 |
+
+Every budget measured was met: shelf 45 calls of 53 and 12,962 triangles of 25,000; reading 52 calls of 58; textures 116.0 MB of 123 and 127.8 MB of 137 when reading; `crt.glb` 0.48 MB and `bookshelf.bin` 0.58 MB, 1.06 MB of 1.81 together; the title font is 56 KB. Luminance is within 8% of the baseline at the doorway (+1.6%) and the monitor (+7.0%).
+
+Not as planned, or not measured:
+
+- The shelf is 30% brighter than the baseline (20.81 against 16.05). The books' gilt, labels and lighter leather cause it; the plan set no limit for this view.
+- The phone tier's textures total 81.4 MB (88.0 when reading), 30% under the desktop figure rather than half: the monitor's and bookcase's own maps are not halved.
+- `worstFrameMs` and the time to draw a page were not measured. The browser pane used for the checks throttles frames, so its timings mean nothing. Measure them in a visible window before relying on the 1536 px terminal canvas.
+
 ---
 
 ### Task 1: Foundations

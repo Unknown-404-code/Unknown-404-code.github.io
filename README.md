@@ -34,6 +34,19 @@ cover colour, a list of blocks per page, and links. Put screenshots in `public/p
 each one alt text. The book, its layout and the classic view all come from that file. The current
 entries are samples.
 
+`cover.color` is the leather. Each book is also bound a little differently, chosen from its place
+on the shelf. To choose yourself, add any of these to `cover`:
+
+| Option | Values |
+|---|---|
+| `binding` | `'full'` (all leather), `'half'` (leather spine and corners, marbled sides), `'quarter'` (leather spine, cloth sides) |
+| `bands` | `5`, `4` or `3` raised bands across the spine, or `0` for a smooth spine with gilt lines |
+| `label` | the title label's colour, such as `'#6b1d1b'`, or `null` to letter the spine itself |
+| `tool` | the ornament on the spine: `'lozenge'`, `'fleuron'`, `'star'`, `'rosette'` or `'none'` |
+| `edges` | the page edges: `'plain'`, `'sprinkled'` or `'gilt'` |
+| `wear` | `0` for nearly new to `1` for badly rubbed |
+| `title` | `'across'` the spine or `'along'` it |
+
 Every shelf and book duration is in [`src/config/timings.ts`](src/config/timings.ts).
 
 ## How it fits together
@@ -92,6 +105,8 @@ license only allows it to be distributed built into the site, so neither the sou
 - "Dusty Old Bookshelf" by BSW2142, Custom License (no AI),
   [source](https://www.cgtrader.com/free-3d-models/furniture/other/dusty-old-booshelf).
 - [Courier Prime](https://github.com/quoteunquoteapps/CourierPrime), SIL Open Font License 1.1.
+- [IM Fell English SC](https://fonts.google.com/specimen/IM+Fell+English+SC) by
+  [Igino Marini](https://iginomarini.com/fell/), SIL Open Font License 1.1.
 - Px437 IBM VGA 9x16 from [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
   by VileR, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [three.js](https://threejs.org/) (MIT) and [GSAP](https://gsap.com/).
