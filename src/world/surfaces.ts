@@ -72,6 +72,8 @@ export function wallShade(along: number, up: number, wall: number): number {
 }
 
 const WALL_SEGMENTS = { along: 16, up: 10 };
+/** The certificate wall (facing +x) is painted lighter, so the frames hang on a wall you can see. */
+const CERT_WALL_PAINT = 3;
 
 /** All four walls in one geometry, facing inward, with `uv` in tiles and a `color` attribute. */
 export function wallsGeometry(room: Footprint & { height: number }): THREE.BufferGeometry {
@@ -84,6 +86,7 @@ export function wallsGeometry(room: Footprint & { height: number }): THREE.Buffe
   let travelled = 0;
   wallFrames(room).forEach((wall, w) => {
     const first = positions.length / 3;
+    const paint = wall.inward[0] > 0 ? CERT_WALL_PAINT : 1;
     for (let j = 0; j <= rows; j++) {
       for (let i = 0; i <= across; i++) {
         const a = i / across;
@@ -91,7 +94,7 @@ export function wallsGeometry(room: Footprint & { height: number }): THREE.Buffe
         positions.push(wall.start[0] + wall.along[0] * wall.length * a, room.height * u, wall.start[1] + wall.along[1] * wall.length * a);
         normals.push(wall.inward[0], 0, wall.inward[1]);
         uvs.push((travelled + wall.length * a) / PLASTER_TILE, (room.height * u) / PLASTER_TILE);
-        const light = 1 - wallShade(a, u, w);
+        const light = (1 - wallShade(a, u, w)) * paint;
         colors.push(light, light, light);
       }
     }

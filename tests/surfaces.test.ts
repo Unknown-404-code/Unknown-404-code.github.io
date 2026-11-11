@@ -44,6 +44,18 @@ describe('wallsGeometry', () => {
     expect(g.attributes.uv).toBeDefined();
   });
 
+  it('paints the certificate wall lighter than the others', () => {
+    const { position, normal, color } = wallsGeometry(room).attributes;
+    const mid = (left: boolean) => {
+      for (let i = 0; i < position.count; i++) {
+        const onLeft = normal.getX(i) > 0.5;
+        if (onLeft === left && Math.abs(position.getY(i) - 1.3) < 0.01 && Math.abs(position.getX(i) + position.getZ(i)) > 1.9) return color.getX(i);
+      }
+      return NaN;
+    };
+    expect(mid(true)).toBeGreaterThan(mid(false) * 2);
+  });
+
   it('winds its triangles to match its normals', () => {
     const g = wallsGeometry(room).toNonIndexed();
     const p = g.attributes.position;

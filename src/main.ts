@@ -266,6 +266,7 @@ async function boot() {
     fillRoom(AMBIENT.wall, timings.flyToShelf);
     wall.enter();
   }
+      onPan: () => director.reframe(),
 
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({

@@ -14,11 +14,15 @@ import { createFrame } from '../world/frame';
 import { frameStyle } from '../world/frameStyle';
 import { ROOM } from '../world/room';
 import type { World } from '../world/types';
-import { hangFrames } from './wallLayout';
+import { framesPerRow, groupCentre, hangFrames, panLimit } from './wallLayout';
 
 const WALL_X = -ROOM.width / 2;
-/** Middle of the group: eye height, between the desk and the door. */
+/** Middle of the group: eye height, between the desk and the door. A wide group slides off it. */
 const CENTRE = { y: 1.5, z: -0.9 };
+/** Frames stop this far short of the room's corners. */
+const CORNER_GAP = 0.25;
+/** How far one arrow key press slides the view along a wide wall. */
+const PAN_STEP = 0.4;
 const NORMAL = { x: 1, y: 0, z: 0 };
 /** The camera stays inside the room, so a narrow screen sees the wall's middle and not all of it. */
 const FARTHEST = 3.5;
@@ -43,6 +47,8 @@ export interface CertWallOptions {
   active(): boolean;
   onView(view: WallView): void;
   onLeave(): void;
+  /** The wall station slid along a wide wall: put the camera on it now. */
+  onPan(): void;
 }
 
 export interface CertWall extends World {
@@ -73,14 +79,19 @@ export function createCertWall(o: CertWallOptions): CertWall {
   let hung = hangFrames([]);
   let perRow = 0;
   let centres: Vector3Like[] = [];
-  /** Three across, or two on a narrow screen, where three would not fit the view from inside the room. */
+  let centreZ = CENTRE.z;
+  /**
+   * Three across, or two on a narrow screen, where three would not fit the view from inside the room.
+   * More frames than three rows hold go in more columns, and the group slides to stay on the wall.
+   */
   const hang = () => {
-    const across = camera.aspect < 1 ? 2 : 3;
+    const across = framesPerRow(frames.length, camera.aspect < 1 ? 2 : 3);
     if (across === perRow) return;
     perRow = across;
     hung = hangFrames(frames.map((f) => f.outer), perRow);
+    centreZ = groupCentre(hung.width, CENTRE.z, ROOM.depth / 2 - CORNER_GAP);
     // Facing into the room, the frame's right is the room's -z.
-    centres = hung.places.map(({ u, y }) => ({ x: WALL_X, y: CENTRE.y + y, z: CENTRE.z - u }));
+    centres = hung.places.map(({ u, y }) => ({ x: WALL_X, y: CENTRE.y + y, z: centreZ - u }));
     hangers.forEach((hanger, i) => hanger.position.set(WALL_X, centres[i].y + frames[i].outer.height / 2, centres[i].z));
   };
   hang();
@@ -105,9 +116,27 @@ export function createCertWall(o: CertWallOptions): CertWall {
     p.position.x = Math.min(p.position.x, WALL_X + FARTHEST);
     return p;
   };
+  /** How far the view has slid along a group too wide to see at once; + is the viewer's right. */
+  let pan = 0;
+  let viewWidth = 1;
+  const wallPose = () => {
+    const p = pose({ x: WALL_X, y: CENTRE.y, z: centreZ }, hung, FILL.wall);
+    const half = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * (p.position.x - WALL_X);
+    viewWidth = half * 2;
+    const limit = panLimit(hung.width, half * FILL.wall);
+    pan = Math.min(Math.max(pan, -limit), limit);
+    p.position.z -= pan;
+    p.lookAt.z -= pan;
+    return p;
+  };
+  const slide = (by: number) => {
+    pan += by;
+    registerStation({ id: 'wall', ...wallPose() });
+    o.onPan();
+  };
   const reframe = () => {
     hang();
-    registerStation({ id: 'wall', ...pose({ x: WALL_X, ...CENTRE }, hung, FILL.wall) });
+    registerStation({ id: 'wall', ...wallPose() });
     if (typeof view === 'number') registerStation({ id: 'certificate', ...pose(centres[view], frames[view].outer, FILL.frame) });
   };
 
@@ -133,6 +162,7 @@ export function createCertWall(o: CertWallOptions): CertWall {
     hovered = -1;
     if (view === 'wall') {
       view = null;
+      canvas.style.touchAction = '';
       o.onView(null);
       o.onLeave();
       return;
@@ -170,7 +200,15 @@ export function createCertWall(o: CertWallOptions): CertWall {
 
   const ready = () => view !== null && !flying && o.active();
   let hovered = -1;
+  let panFrom: number | null = null;
   const onMove = (e: PointerEvent) => {
+    // A drag across a wide wall slides the view along it.
+    if (downAt && ready() && view === 'wall' && (panFrom !== null || Math.abs(e.clientX - downAt.x) > CLICK_SLOP)) {
+      const x = panFrom ?? downAt.x;
+      panFrom = e.clientX;
+      slide(((x - e.clientX) * viewWidth) / canvas.getBoundingClientRect().width);
+      return;
+    }
     if (!ready() || e.pointerType === 'touch') return;
     const i = frameAt(e);
     canvas.style.cursor = i >= 0 && o.certificates[i] !== current() ? 'pointer' : '';
@@ -183,8 +221,12 @@ export function createCertWall(o: CertWallOptions): CertWall {
   let downAt: { x: number; y: number } | null = null;
   const onDown = (e: PointerEvent) => {
     downAt = ready() ? { x: e.clientX, y: e.clientY } : null;
+    panFrom = null;
   };
   const onUp = (e: PointerEvent) => {
+    const panned = panFrom !== null;
+    panFrom = null;
+    if (panned) downAt = null;
     if (!ready() || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > CLICK_SLOP) return;
     downAt = null;
     const i = frameAt(e);
@@ -193,8 +235,10 @@ export function createCertWall(o: CertWallOptions): CertWall {
     else if (i < 0 && view !== 'wall') back();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || !ready() || !shouldHandleKey(e.key, !!document.querySelector('dialog[open]'))) return;
-    back();
+    if (!ready() || !shouldHandleKey(e.key, !!document.querySelector('dialog[open]'))) return;
+    if (e.key === 'Escape') back();
+    else if (view === 'wall' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) slide(e.key === 'ArrowRight' ? PAN_STEP : -PAN_STEP);
+    else return;
     e.preventDefault();
   };
 
@@ -211,6 +255,9 @@ export function createCertWall(o: CertWallOptions): CertWall {
     enter() {
       if (view !== null) return;
       view = 'wall';
+      pan = 0;
+      // A drag along the wall must not scroll or zoom the page on a phone.
+      canvas.style.touchAction = 'none';
       reframe();
       o.onView('wall');
       fly('wall', timings.flyToShelf);

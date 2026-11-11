@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hangFrames } from '../src/wall/wallLayout';
+import { framesPerRow, groupCentre, hangFrames, panLimit } from '../src/wall/wallLayout';
 
 const SIZES = [
   { width: 0.45, height: 0.36 },
@@ -44,5 +44,39 @@ describe('hangFrames', () => {
 
   it('hangs nothing without complaint', () => {
     expect(hangFrames([])).toEqual({ places: [], width: 0, height: 0 });
+  });
+});
+
+describe('framesPerRow', () => {
+  it('keeps the usual width for a few frames', () => {
+    expect(framesPerRow(6, 3)).toBe(3);
+    expect(framesPerRow(4, 2)).toBe(2);
+  });
+  it('adds columns instead of a fourth row', () => {
+    expect(framesPerRow(9, 3)).toBe(3);
+    expect(framesPerRow(10, 3)).toBe(4);
+    expect(framesPerRow(21, 3)).toBe(7);
+    expect(framesPerRow(12, 2)).toBe(4);
+  });
+});
+
+describe('groupCentre', () => {
+  it('stays where it was while the group fits beside it', () => {
+    expect(groupCentre(1.4, -0.9, 1.75)).toBe(-0.9);
+  });
+  it('slides along so a wide group stays on the wall', () => {
+    expect(groupCentre(3, -0.9, 1.75)).toBeCloseTo(-0.25);
+  });
+  it('centres a group wider than the wall', () => {
+    expect(groupCentre(4, -0.9, 1.75)).toBe(0);
+  });
+});
+
+describe('panLimit', () => {
+  it('needs no pan when the view holds the whole group', () => {
+    expect(panLimit(1.4, 1)).toBe(0);
+  });
+  it('lets the view reach both ends of a wider group', () => {
+    expect(panLimit(3, 1)).toBeCloseTo(0.5);
   });
 });

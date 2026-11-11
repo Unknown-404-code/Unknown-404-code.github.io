@@ -34,3 +34,22 @@ export function hangFrames(sizes: Size[], perRow = 3, gap = 0.1): Hanging {
   }
   return { places, width, height };
 }
+
+/** Most rows the wall shows; past that, frames go in more columns. */
+export const MAX_ROWS = 3;
+
+/** Frames per row: at least `least`, and wide enough that no more than MAX_ROWS rows are needed. */
+export function framesPerRow(count: number, least: number): number {
+  return Math.max(least, Math.ceil(count / MAX_ROWS));
+}
+
+/** Where along the wall the group's middle goes: `preferred`, slid along so it stays inside ±`half`. */
+export function groupCentre(width: number, preferred: number, half: number): number {
+  if (width >= half * 2) return 0;
+  return Math.min(Math.max(preferred, -half + width / 2), half - width / 2);
+}
+
+/** How far the view may slide either way so it can reach both ends of a group wider than itself. */
+export function panLimit(groupWidth: number, viewHalfWidth: number): number {
+  return Math.max(0, groupWidth / 2 - viewHalfWidth);
+}
