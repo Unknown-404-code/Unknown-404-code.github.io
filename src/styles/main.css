@@ -198,6 +198,9 @@ body {
   border-color: rgba(255, 179, 107, 0.45);
   outline: none;
 }
+.verify {
+  text-decoration: none;
+}
 
 /* Corner links: credits and the classic view. */
 .hud {

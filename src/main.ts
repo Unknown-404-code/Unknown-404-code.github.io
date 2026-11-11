@@ -20,6 +20,8 @@ import { createPageArt } from './book/pageArt';
 import { createShelfFlow } from './shelf/shelfFlow';
 import { createShelfScene } from './shelf/shelfScene';
 import { attachShelfInput } from './shelf/shelfInput';
+import { certificates } from './config/certificates';
+import { createCertWall } from './wall/certWall';
 import { Terminal, type TerminalEffect } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
@@ -37,7 +39,7 @@ import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
 
 /** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
-const AMBIENT = { room: 0.02, shelf: 0.5 };
+const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5 };
 /** How far the room falls away while a book is open. */
 const READING_DIM = { bulb: 0.6, ambient: 0.4 };
 
@@ -152,12 +154,13 @@ async function boot() {
   // ── terminal on the glass ──────────────────────────────
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect, terminalFill(window.innerWidth / window.innerHeight));
   // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
-  const mirror = createA11yMirror($('#a11y'), site, projects, (id) => {
+  const mirror = createA11yMirror($('#a11y'), site, projects, certificates, (id) => {
     director.skip();
     terminal.run(id);
   });
   const onEffect = (e: TerminalEffect) => {
     if (e.type === 'goto' && e.station === 'shelf') goToShelf();
+    else if (e.type === 'goto' && e.station === 'wall') goToWall();
     else if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
@@ -179,10 +182,11 @@ async function boot() {
   const post = createComposer(renderer, scene, camera, q);
 
   // ── the shelf ──────────────────────────────────────────
-  const back = createBackButton($('#back'), () => shelfInput.back());
+  const back = createBackButton($('#back'), () => (wall.view ? wall.back() : shelfInput.back()));
   const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
   function goToShelf() {
-    if (director.state === 'shelf') return;
+    // Only from the terminal: the screen-reader menu can ask from anywhere.
+    if (director.state !== 'terminal') return;
     fillRoom(AMBIENT.shelf, timings.flyToShelf);
     void director.goTo('shelf', { duration: timings.flyToShelf }).then(() => {
       if (director.state === 'shelf') shelfScene.dispatch({ type: 'enter' });
@@ -229,6 +233,39 @@ async function boot() {
     reader,
     active: () => director.state === 'shelf',
   });
+
+  // ── the certificates ───────────────────────────────────
+  const verify = document.createElement('a');
+  verify.className = 'skip verify';
+  verify.target = '_blank';
+  verify.rel = 'noopener';
+  verify.textContent = 'verify certificate';
+  verify.hidden = true;
+  $('#back').prepend(verify);
+  const wall = timed(() =>
+    createCertWall({
+      certificates,
+      q,
+      camera,
+      canvas: renderer.domElement,
+      fly: (station, duration) => director.goTo(station, { duration }),
+      active: () => director.state === 'wall',
+      onView(view) {
+        if (!view) return back.hide();
+        back.show(view === 'wall' ? 'back to terminal' : 'back to wall');
+        const url = view === 'wall' ? undefined : view.url;
+        verify.hidden = !url;
+        if (url) verify.href = url;
+      },
+      onLeave: leaveShelf,
+    }),
+  );
+  scene.add(wall.object3D);
+  function goToWall() {
+    if (director.state !== 'terminal') return;
+    fillRoom(AMBIENT.wall, timings.flyToShelf);
+    wall.enter();
+  }
 
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
@@ -304,6 +341,7 @@ async function boot() {
     terminal.resize(g.cols, g.rows);
     crtMat.uniforms.uScanlines.value = g.rows * 7;
     if (bookcase) registerShelf();
+    wall.reframe();
     director.reframe();
     shelfScene.reframe();
   });

@@ -26,7 +26,10 @@ export interface DirectorOptions {
   fade: HTMLElement;
 }
 
-export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving' | 'shelf';
+export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving' | 'shelf' | 'wall';
+
+/** The state the camera is in once it stands at a station. Both views of the certificates are 'wall'. */
+const STANDING: Record<string, DirectorState> = { terminal: 'terminal', shelf: 'shelf', wall: 'wall', certificate: 'wall' };
 
 export interface Director {
   readonly state: DirectorState;
@@ -179,7 +182,7 @@ export function createDirector(o: DirectorOptions): Director {
           if (id === 'terminal') registerStation(terminalStation());
           place(stations[id] ?? s);
           current = id;
-          state = id === 'terminal' ? 'terminal' : id === 'shelf' ? 'shelf' : 'idle';
+          state = STANDING[id] ?? 'idle';
           if (id === 'terminal') o.onTerminalReturn();
           resolve();
         };
@@ -212,13 +215,14 @@ export function createDirector(o: DirectorOptions): Director {
     },
 
     update(dt) {
-      if ((state !== 'terminal' && state !== 'shelf') || !q.parallax) return;
+      if ((state !== 'terminal' && state !== 'shelf' && state !== 'wall') || !q.parallax) return;
       const k = 1 - Math.exp(-dt * 4);
       parallax.x += (parallax.tx - parallax.x) * k;
       parallax.y += (parallax.ty - parallax.y) * k;
       const s = stations[current];
-      v.set(s.position.x + parallax.x * 0.015, s.position.y + parallax.y * 0.01, s.position.z);
-      camera.position.copy(v);
+      // Sideways as the camera sees it: the wall station looks along x, the others along z.
+      v.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(parallax.x * 0.015);
+      camera.position.set(s.position.x + v.x, s.position.y + parallax.y * 0.01, s.position.z + v.z);
       camera.lookAt(look);
     },
 
@@ -230,7 +234,7 @@ export function createDirector(o: DirectorOptions): Director {
     reframe() {
       registerStation(terminalStation());
       if (state === 'terminal') place(stations.terminal);
-      if (state === 'shelf') place(stations.shelf);
+      if (state === 'shelf' || state === 'wall') place(stations[current]);
     },
   };
 }

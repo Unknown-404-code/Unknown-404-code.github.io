@@ -1,0 +1,36 @@
+/** Where each frame hangs on the wall. Pure. */
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface Hanging {
+  /** Centre of each frame, in metres from the centre of the group: `u` to the viewer's right, `y` up. */
+  places: { u: number; y: number }[];
+  width: number;
+  height: number;
+}
+
+/** Rows read left to right from the top; each row is centred, and a frame sits mid-height in its row. */
+export function hangFrames(sizes: Size[], perRow = 3, gap = 0.1): Hanging {
+  const rows: Size[][] = [];
+  for (let i = 0; i < sizes.length; i += perRow) rows.push(sizes.slice(i, i + perRow));
+  const rowWidth = (row: Size[]) => row.reduce((sum, s) => sum + s.width, 0) + gap * (row.length - 1);
+  const rowHeight = (row: Size[]) => Math.max(...row.map((s) => s.height));
+  const width = Math.max(0, ...rows.map(rowWidth));
+  const height = rows.reduce((sum, row) => sum + rowHeight(row), 0) + gap * Math.max(0, rows.length - 1);
+
+  const places: Hanging['places'] = [];
+  let top = height / 2;
+  for (const row of rows) {
+    const tall = rowHeight(row);
+    let left = -rowWidth(row) / 2;
+    for (const s of row) {
+      places.push({ u: left + s.width / 2, y: top - tall / 2 });
+      left += s.width + gap;
+    }
+    top -= tall + gap;
+  }
+  return { places, width, height };
+}

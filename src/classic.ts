@@ -1,5 +1,6 @@
 /** Classic view: the same content as plain, semantic HTML. No three.js. */
 import './styles/classic.css';
+import { certificates } from './config/certificates';
 import { projectPlainText, projects } from './config/projects';
 import { site } from './config/site';
 
@@ -23,7 +24,9 @@ const projectsHtml = projects
   })
   .join('');
 
-document.title = `${site.name} — classic view`;
+const certificatesHtml = `<ul>${certificates.map((c) => `<li>${a(c.title, c.url)}, ${esc(c.issuer)}, ${esc(c.date)}</li>`).join('')}</ul>`;
+
+document.title =`${site.name} — classic view`;
 document.querySelector('#app')!.innerHTML = `
   <header>
     <h1>${esc(site.name)}</h1>
@@ -35,7 +38,7 @@ document.querySelector('#app')!.innerHTML = `
       .map(
         (m) => `<section id="${m.id}" aria-labelledby="h-${m.id}">
           <h2 id="h-${m.id}">${esc(m.label)}</h2>
-          ${m.id === 'projects' ? projectsHtml : `<p>${esc(m.comingSoon)}</p>`}
+          ${m.id === 'projects' ? projectsHtml : m.id === 'certifications' ? certificatesHtml : `<p>${esc(m.comingSoon)}</p>`}
           ${
             m.id === 'contact' && site.contactLinks.length
               ? `<ul>${site.contactLinks.map((l) => `<li>${a(l.label, l.url)}</li>`).join('')}</ul>`

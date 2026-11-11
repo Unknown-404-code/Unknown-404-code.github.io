@@ -1,5 +1,6 @@
 import type { SiteContent } from '../config/site';
 import type { TermLine } from '../screen/terminal';
+import type { Certificate } from '../config/certificates';
 import { projectPlainText, type Project } from '../config/projects';
 
 export interface A11yMirror {
@@ -15,6 +16,7 @@ export function createA11yMirror(
   root: HTMLElement,
   site: SiteContent,
   projects: Project[],
+  certificates: Certificate[],
   run: (id: string) => void,
 ): A11yMirror {
   root.innerHTML = '';
@@ -67,7 +69,18 @@ export function createA11yMirror(
     }
   }
 
-  root.append(h1, tagline, nav, shelf, log);
+  // The same for the frames on the wall.
+  const wall = document.createElement('section');
+  wall.setAttribute('aria-label', 'Certifications');
+  for (const c of certificates) {
+    const p = document.createElement('p');
+    const title: HTMLElement = c.url ? Object.assign(document.createElement('a'), { href: c.url }) : document.createElement('span');
+    title.textContent = c.title;
+    p.append(title, `, ${c.issuer}, ${c.date}`);
+    wall.appendChild(p);
+  }
+
+  root.append(h1, tagline, nav, shelf, wall, log);
 
   let booted = false;
   return {

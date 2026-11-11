@@ -101,6 +101,24 @@ describe('director', () => {
     expect(camera.position.z).toBeCloseTo(SHELF.position.z);
   });
 
+  it('stands at the wall for both certificate stations, and sways sideways along it', () => {
+    const { director, camera } = make();
+    registerStation({ id: 'wall', position: { x: -0.5, y: 1.5, z: -0.9 }, lookAt: { x: -2, y: 1.5, z: -0.9 } });
+    registerStation({ id: 'certificate', position: { x: -1.3, y: 1.6, z: -0.5 }, lookAt: { x: -2, y: 1.6, z: -0.5 } });
+    director.skip();
+    void director.goTo('wall', { duration: 0.5 });
+    advance(0.7);
+    expect(director.state).toBe('wall');
+    void director.goTo('certificate', { duration: 0.5 });
+    advance(0.7);
+    expect(director.state).toBe('wall');
+    director.setPointer(1, 0);
+    for (let i = 0; i < 120; i++) director.update(1 / 30);
+    // Looking along -x, the viewer's right is -z.
+    expect(camera.position.z + 0.5).toBeLessThan(-0.005);
+    expect(camera.position.x).toBeCloseTo(-1.3);
+  });
+
   it('reframe re-places the camera at the shelf station', () => {
     const { director, camera } = make();
     director.skip();

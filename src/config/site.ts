@@ -42,7 +42,7 @@ export const site: SiteContent = {
   prompt: 'C:\\>',
   menu: [
     { id: 'projects', label: 'projects', station: 'shelf', comingSoon: 'Walking over to the bookshelf...' },
-    { id: 'certifications', label: 'certifications', comingSoon: soon('certifications') },
+    { id: 'certifications', label: 'certifications', station: 'wall', comingSoon: 'Walking over to the wall...' },
     { id: 'about', label: 'about', comingSoon: soon('about') },
     { id: 'contact', label: 'contact', comingSoon: soon('contact') },
   ],
