@@ -14,7 +14,6 @@ const site: SiteContent = {
   ],
   help: { help: 'List commands', about: 'Who I am', clear: 'Clear the screen', date: 'Print the current date' },
   whoami: 'guest',
-  contactLinks: [],
   credits: [{ title: 'Retro CRT Computer', author: 'MadeByYeshe', license: 'CC BY 4.0' }],
   classicUrl: '/classic.html',
 };

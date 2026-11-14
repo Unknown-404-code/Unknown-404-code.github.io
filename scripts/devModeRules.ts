@@ -6,8 +6,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import type { Certificate } from '../src/config/certificates';
+import type { ContactEntry } from '../src/config/contact';
 import type { Block, Project } from '../src/config/projects';
-import { isHttpUrl, slugify } from '../src/dev/shared';
+import { isContactUrl, isHttpUrl, slugify } from '../src/dev/shared';
 import { MOULDINGS } from '../src/world/frameStyle';
 
 export { isHttpUrl, slugify };
@@ -126,6 +127,19 @@ export function validateCertificate(input: unknown): Result<Certificate> {
       },
     });
     return out as unknown as Certificate;
+  });
+}
+
+export function validateContact(input: unknown): Result<ContactEntry> {
+  return attempt(() => {
+    const c = record(input, 'contact', ['id', 'label', 'value', 'url']);
+    const link = text(c.url, 'url', 500);
+    return {
+      id: id(c.id),
+      label: text(c.label, 'label', 40),
+      value: text(c.value, 'value', 80),
+      url: isContactUrl(link) ? link : fail('url must start with https://, http://, mailto: or tel:'),
+    };
   });
 }
 

@@ -1,9 +1,10 @@
 /**
- * The dev mode forms: one modal panel for a certificate, one for a project. Development only.
+ * The dev mode forms: one modal panel each for a certificate, a project and a contact line. Development only.
  * Everything typed is put on the page as text or a field value, never as HTML. Images wait in the
  * browser until Save, then go up just before the entry itself; the dev server checks all of it again.
  */
 import type { Certificate } from '../config/certificates';
+import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
 import type { ApiFailure, DevApi } from './devApi';
 import type { DevForms } from './devMode';
@@ -94,20 +95,26 @@ function panel(title: string, body: Node[], save: () => Promise<Outcome>, onSess
 }
 
 /** The id field: follows the title on a new entry until it is edited by hand; fixed on an existing one. */
-function idField(f: { id: string; title: string }, isNew: boolean) {
+function idField(f: { id: string; title: string }, isNew: boolean, label = 'Title') {
   let byHand = false;
   const id = field('Id', f.id, (v) => ((f.id = v), (byHand = true)), {
     readOnly: !isNew,
     hint: isNew ? 'Lower case letters, digits and dashes. Cannot be changed later.' : 'Cannot be changed.',
   });
-  const title = field('Title', f.title, (v) => {
+  const title = field(label, f.title, (v) => {
     f.title = v;
     if (isNew && !byHand) id.input.value = f.id = slugify(v);
   });
   return { id, title };
 }
 
-export function createDevForms(o: { api: DevApi; certificates: Certificate[]; projects: Project[]; onSessionLost: () => void }): DevForms {
+export function createDevForms(o: {
+  api: DevApi;
+  certificates: Certificate[];
+  projects: Project[];
+  contacts: ContactEntry[];
+  onSessionLost: () => void;
+}): DevForms {
   const { api } = o;
 
   function cert(id?: string): void {
@@ -258,5 +265,28 @@ export function createDevForms(o: { api: DevApi; certificates: Certificate[]; pr
     );
   }
 
-  return { cert, project };
+  function contact(id?: string): void {
+    const original = o.contacts.find((c) => c.id === id);
+    const f = { id: original?.id ?? '', title: original?.label ?? '', value: original?.value ?? '', url: original?.url ?? '' };
+    const { id: idRow, title } = idField(f, !original, 'Label');
+    panel(
+      original ? `Edit contact: ${original.id}` : 'Add contact',
+      [
+        title.row,
+        idRow.row,
+        field('Shown on the card', f.value, (v) => (f.value = v), { hint: 'Such as name@example.com' }).row,
+        field('Link', f.url, (v) => (f.url = v), { hint: 'Where a click goes: https://, http://, mailto: or tel:' }).row,
+      ],
+      async () => {
+        if (!f.id.trim()) {
+          idRow.input.focus();
+          return problem('id is required');
+        }
+        return api.save('contact', original ? 'edit' : 'add', { id: f.id, label: f.title.trim(), value: f.value.trim(), url: f.url.trim() });
+      },
+      o.onSessionLost,
+    );
+  }
+
+  return { cert, project, contact };
 }

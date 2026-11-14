@@ -19,10 +19,11 @@ function make(over: { password?: string | null; loginOk?: boolean | Error; sessi
     },
     askPassword: vi.fn(async () => (over.password === undefined ? 'pw' : over.password)),
     print: (text: string) => printed.push(text),
-    forms: { cert: vi.fn(), project: vi.fn() },
+    forms: { cert: vi.fn(), project: vi.fn(), contact: vi.fn() },
     badge: vi.fn(),
     certIds: () => ['sample-1'],
     projectIds: () => ['lantern'],
+    contactIds: () => ['email'],
   } satisfies DevModeDeps;
   return { dev: createDevMode(deps), deps, printed };
 }
@@ -124,10 +125,20 @@ describe('dev mode, logged in', () => {
     expect(printed).toEqual(['No such project: nope']);
   });
 
+  it('opens the contact line forms', async () => {
+    const { dev, deps, printed } = await loggedIn();
+    expect(dev.onUnknown('add contact')).toBe(true);
+    expect(deps.forms.contact).toHaveBeenLastCalledWith(undefined);
+    expect(dev.onUnknown('edit contact email')).toBe(true);
+    expect(deps.forms.contact).toHaveBeenLastCalledWith('email');
+    expect(dev.onUnknown('edit contact nope')).toBe(true);
+    expect(printed).toEqual(['No such contact line: nope']);
+  });
+
   it('lists its commands', async () => {
     const { dev, printed } = await loggedIn();
     expect(dev.onUnknown('dev help')).toBe(true);
-    for (const cmd of ['add cert', 'edit cert <id>', 'add project', 'edit project <id>', 'logout'])
+    for (const cmd of ['add cert', 'edit cert <id>', 'add project', 'edit project <id>', 'add contact', 'edit contact <id>', 'logout'])
       expect(printed.some((l) => l.includes(cmd))).toBe(true);
   });
 

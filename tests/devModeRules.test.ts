@@ -12,6 +12,7 @@ import {
   uploadTarget,
   upsert,
   validateCertificate,
+  validateContact,
   validateProject,
 } from '../scripts/devModeRules';
 
@@ -67,6 +68,17 @@ describe('validateCertificate', () => {
   it('refuses a title of 121 characters', () => bad(validateCertificate({ ...cert, title: 'x'.repeat(121) })));
   it('refuses an unknown moulding', () => bad(validateCertificate({ ...cert, frame: { moulding: 'plastic' } })));
   it.each([null, [], 'x', 3])('refuses non-object input %j', (v) => bad(validateCertificate(v)));
+});
+
+describe('validateContact', () => {
+  const line = { id: 'email', label: 'Email', value: 'me@example.com', url: 'mailto:me@example.com' };
+  it('passes mail, phone and web links', () => {
+    for (const url of [line.url, 'tel:+15550100', 'https://example.com/me']) expect(validateContact({ ...line, url })).toEqual({ ok: true, value: { ...line, url } });
+  });
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'example.com', 'mailto:', 'tel:1 2'])('refuses the link %s', (url) => bad(validateContact({ ...line, url })));
+  it('refuses a value of 81 characters', () => bad(validateContact({ ...line, value: 'x'.repeat(81) })));
+  it('refuses an empty label', () => bad(validateContact({ ...line, label: '' })));
+  it('refuses an unknown key', () => bad(validateContact({ ...line, evil: 1 })));
 });
 
 describe('validateProject', () => {

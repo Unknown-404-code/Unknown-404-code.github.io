@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 /** Words that exist only in dev mode. None may reach the published site. */
-const LEAKS = ['__dev', 'DEV_PASSWORD', 'dev_session', 'dev-login', 'dev-form', 'dev-badge', 'Dev mode', 'Dev session', 'add cert', 'edit project'];
+const LEAKS = ['__dev', 'DEV_PASSWORD', 'dev_session', 'dev-login', 'dev-form', 'dev-badge', 'Dev mode', 'Dev session', 'add cert', 'edit project', 'add contact'];
 
 const walk = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));

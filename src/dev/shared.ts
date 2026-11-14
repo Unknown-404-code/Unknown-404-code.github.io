@@ -9,6 +9,11 @@ export function isHttpUrl(s: string): boolean {
   }
 }
 
+/** A link a contact line may carry: a web page, or a mail or phone link. Nothing that runs script. */
+export function isContactUrl(s: string): boolean {
+  return isHttpUrl(s) || /^(mailto|tel):\S+$/i.test(s);
+}
+
 /** An id or file name from free text: a-z, 0-9 and single dashes, 60 characters at most. May be ''. */
 export function slugify(s: string): string {
   return s

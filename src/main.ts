@@ -21,7 +21,9 @@ import { createShelfFlow } from './shelf/shelfFlow';
 import { createShelfScene } from './shelf/shelfScene';
 import { attachShelfInput } from './shelf/shelfInput';
 import { certificates } from './config/certificates';
+import { contacts } from './config/contact';
 import { createCertWall } from './wall/certWall';
+import { createContactCorner } from './contact/contactCorner';
 import { Terminal, type TerminalEffect } from './screen/terminal';
 import { createTerminalCanvas } from './screen/terminalCanvas';
 import { createCrtMaterial } from './screen/crtMaterial';
@@ -39,7 +41,7 @@ import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
 
 /** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
-const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5 };
+const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5, contact: 0.25 };
 /** How far the room falls away while a book is open. */
 const READING_DIM = { bulb: 0.6, ambient: 0.4 };
 
@@ -107,6 +109,21 @@ async function boot() {
   };
 
   const fontReady = Promise.all([document.fonts.load('16px VGA'), document.fonts.load('16px "Courier Prime"'), document.fonts.load('16px "IM Fell English SC"')]).catch(() => undefined);
+  // The phone, pen and mug load alongside the PC. The card is drawn, so the corner never fails.
+  const corner = createContactCorner({
+    contacts,
+    heading: site.name,
+    q,
+    camera,
+    canvas: renderer.domElement,
+    manager: loader.manager,
+    room,
+    fly: (duration) => director.goTo('contact', { duration }),
+    active: () => director.state === 'contact',
+    onView: (open) => (open ? back.show('back to terminal') : back.hide()),
+    onLeave: () => leaveShelf(),
+  });
+  scene.add(corner.object3D);
   let crt: Awaited<ReturnType<typeof loadCrt>>;
   try {
     crt = await loadCrt(loader.manager, q, room, (f) => loader.progress(f * 0.5));
@@ -128,6 +145,7 @@ async function boot() {
   } catch (err) {
     console.error(err);
   }
+  await corner.ready;
   loader.progress(0.85);
 
   const books: BookMesh[] = bookcase ? timed(() => projects.map((project, i) => createBookMesh(project, i, q))) : [];
@@ -149,18 +167,20 @@ async function boot() {
   }
   await fontReady;
   timed(() => books.forEach((b) => b.redrawTitles()));
+  corner.redraw();
   loader.progress(0.92);
 
   // ── terminal on the glass ──────────────────────────────
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect, terminalFill(window.innerWidth / window.innerHeight));
   // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
-  const mirror = createA11yMirror($('#a11y'), site, projects, certificates, (id) => {
+  const mirror = createA11yMirror($('#a11y'), site, projects, certificates, contacts, (id) => {
     director.skip();
     terminal.run(id);
   });
   const onEffect = (e: TerminalEffect) => {
     if (e.type === 'goto' && e.station === 'shelf') goToShelf();
     else if (e.type === 'goto' && e.station === 'wall') goToWall();
+    else if (e.type === 'goto' && e.station === 'contact') goToContact();
     else if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
@@ -190,7 +210,7 @@ async function boot() {
   const post = createComposer(renderer, scene, camera, q);
 
   // ── the shelf ──────────────────────────────────────────
-  const back = createBackButton($('#back'), () => (wall.view ? wall.back() : shelfInput.back()));
+  const back = createBackButton($('#back'), () => (corner.open ? corner.back() : wall.view ? wall.back() : shelfInput.back()));
   const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
   function goToShelf() {
     // Only from the terminal: the screen-reader menu can ask from anywhere.
@@ -276,6 +296,12 @@ async function boot() {
     wall.enter();
   }
 
+  function goToContact() {
+    if (director.state !== 'terminal') return;
+    fillRoom(AMBIENT.contact, timings.flyToShelf);
+    corner.enter();
+  }
+
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
     terminal,
@@ -351,6 +377,7 @@ async function boot() {
     crtMat.uniforms.uScanlines.value = g.rows * 7;
     if (bookcase) registerShelf();
     wall.reframe();
+    corner.reframe();
     director.reframe();
     shelfScene.reframe();
   });
@@ -382,10 +409,10 @@ async function boot() {
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
   if (import.meta.env.DEV) {
-    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects });
+    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
-    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
+    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
   }
 }
 

@@ -1,6 +1,6 @@
 /**
  * Dev mode's server half: checks the password, holds the one session, and writes certificates,
- * projects and their images into the repo. It runs only inside `npm run dev` (apply: 'serve'), so
+ * projects, their images and the contact lines into the repo. It runs only inside `npm run dev` (apply: 'serve'), so
  * the published site has no endpoint to attack. Rules live in devModeRules.ts.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
@@ -19,6 +19,7 @@ import {
   uploadTarget,
   upsert,
   validateCertificate,
+  validateContact,
   validateProject,
   type Result,
 } from './devModeRules';
@@ -35,8 +36,9 @@ const COOKIE = 'dev_session';
 const KINDS = {
   cert: { file: 'src/config/certificates.json', validate: validateCertificate as (v: unknown) => Result<{ id: string }> },
   project: { file: 'src/config/projects.json', validate: validateProject as (v: unknown) => Result<{ id: string }> },
+  contact: { file: 'src/config/contact.json', validate: validateContact as (v: unknown) => Result<{ id: string }> },
 };
-const isKind = (v: unknown): v is keyof typeof KINDS => v === 'cert' || v === 'project';
+const isKind = (v: unknown): v is keyof typeof KINDS => typeof v === 'string' && Object.hasOwn(KINDS, v);
 
 /** The whole body, or null once it passes `max`. Keeps reading past the cap so the reply can be sent cleanly. */
 function readBody(req: IncomingMessage, max: number): Promise<Buffer | null> {
@@ -102,7 +104,7 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
     } catch {
       return refuse(res, 400, 'Body is not JSON');
     }
-    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert or project');
+    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project or contact');
     if (data.mode !== 'add' && data.mode !== 'edit') return refuse(res, 400, 'mode must be add or edit');
     const { file, validate } = KINDS[data.kind];
     const item = validate(data.item);
@@ -116,7 +118,7 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
 
   async function upload(req: IncomingMessage, res: ServerResponse, query: URLSearchParams): Promise<void> {
     const kind = query.get('kind');
-    if (!isKind(kind)) return refuse(res, 400, 'kind must be cert or project');
+    if (kind !== 'cert' && kind !== 'project') return refuse(res, 400, 'kind must be cert or project');
     const body = await readBody(req, MAX_IMAGE_BYTES);
     if (!body) return refuse(res, 413, 'Image is larger than 5 MB');
     const ext = detectImage(body);

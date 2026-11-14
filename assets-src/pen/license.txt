@@ -1,0 +1,11 @@
+Model Information:
+* title:	Kaweco Copper Pens
+* source:	https://sketchfab.com/3d-models/kaweco-copper-pens-5727def143fd4e28bd885b49ee6e929e
+* author:	chemicalX (https://sketchfab.com/chemicalX3D)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Kaweco Copper Pens" (https://sketchfab.com/3d-models/kaweco-copper-pens-5727def143fd4e28bd885b49ee6e929e) by chemicalX (https://sketchfab.com/chemicalX3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -1,6 +1,7 @@
 import type { SiteContent } from '../config/site';
 import type { TermLine } from '../screen/terminal';
 import type { Certificate } from '../config/certificates';
+import type { ContactEntry } from '../config/contact';
 import { projectPlainText, type Project } from '../config/projects';
 
 export interface A11yMirror {
@@ -17,6 +18,7 @@ export function createA11yMirror(
   site: SiteContent,
   projects: Project[],
   certificates: Certificate[],
+  contacts: ContactEntry[],
   run: (id: string) => void,
 ): A11yMirror {
   root.innerHTML = '';
@@ -80,7 +82,16 @@ export function createA11yMirror(
     wall.appendChild(p);
   }
 
-  root.append(h1, tagline, nav, shelf, wall, log);
+  // And for the card by the phone.
+  const card = document.createElement('section');
+  card.setAttribute('aria-label', 'Contact');
+  for (const c of contacts) {
+    const p = document.createElement('p');
+    p.append(`${c.label}: `, Object.assign(document.createElement('a'), { href: c.url, textContent: c.value }));
+    card.appendChild(p);
+  }
+
+  root.append(h1, tagline, nav, shelf, wall, card, log);
 
   let booted = false;
   return {

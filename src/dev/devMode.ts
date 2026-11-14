@@ -6,6 +6,7 @@
  * Adding a new part to the site? Give its content a JSON file and add its commands and form here.
  */
 import type { Certificate } from '../config/certificates';
+import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
 import type { Terminal } from '../screen/terminal';
 import type { DevApi } from './devApi';
@@ -13,6 +14,7 @@ import type { DevApi } from './devApi';
 export interface DevForms {
   cert(id?: string): void;
   project(id?: string): void;
+  contact(id?: string): void;
 }
 
 export interface DevModeDeps {
@@ -23,6 +25,7 @@ export interface DevModeDeps {
   badge: (on: boolean) => void;
   certIds: () => string[];
   projectIds: () => string[];
+  contactIds: () => string[];
 }
 
 export interface DevMode {
@@ -42,6 +45,8 @@ const HELP = [
   '  edit cert <id>      Change a certificate',
   '  add project         Shelve a new project',
   '  edit project <id>   Change a project',
+  '  add contact         Type a new line on the contact card',
+  '  edit contact <id>   Change a line on the contact card',
   '  logout              Leave dev mode',
 ];
 
@@ -75,9 +80,12 @@ export function createDevMode(d: DevModeDeps): DevMode {
     if (what === 'cert') {
       if (d.certIds().includes(id)) d.forms.cert(id);
       else d.print(`No such certificate: ${id}`);
-    } else {
+    } else if (what === 'project') {
       if (d.projectIds().includes(id)) d.forms.project(id);
       else d.print(`No such project: ${id}`);
+    } else {
+      if (d.contactIds().includes(id)) d.forms.contact(id);
+      else d.print(`No such contact line: ${id}`);
     }
     return true;
   }
@@ -95,7 +103,8 @@ export function createDevMode(d: DevModeDeps): DevMode {
       else if (cmd === 'dev help') HELP.forEach(d.print);
       else if (cmd === 'add cert') d.forms.cert(undefined);
       else if (cmd === 'add project') d.forms.project(undefined);
-      else if (words.length === 3 && words[0] === 'edit' && (words[1] === 'cert' || words[1] === 'project')) return edit(words[1], words[2]);
+      else if (cmd === 'add contact') d.forms.contact(undefined);
+      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact'].includes(words[1])) return edit(words[1], words[2]);
       else if (cmd === 'logout') {
         set(false);
         void d.api.logout().catch(() => {});
@@ -118,6 +127,7 @@ export async function initDevMode(ctx: {
   terminal: Terminal;
   certificates: Certificate[];
   projects: Project[];
+  contacts: ContactEntry[];
 }): Promise<(raw: string) => boolean> {
   await import('../styles/dev.css');
   const [{ devApi }, { askPassword }, { createDevForms }] = await Promise.all([
@@ -137,10 +147,11 @@ export async function initDevMode(ctx: {
     api: devApi,
     askPassword,
     print: (text) => ctx.terminal.print(text),
-    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, onSessionLost: () => dev.sessionLost() }),
+    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, onSessionLost: () => dev.sessionLost() }),
     badge: (on) => (badge.hidden = !on),
     certIds: () => ctx.certificates.map((c) => c.id),
     projectIds: () => ctx.projects.map((p) => p.id),
+    contactIds: () => ctx.contacts.map((c) => c.id),
   });
   await dev.restore();
   return dev.onUnknown;

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "email",
+    "label": "Email",
+    "value": "yazanbadawia@gmail.com",
+    "url": "mailto:yazanbadawia@gmail.com"
+  },
+  {
+    "id": "phone",
+    "label": "Phone",
+    "value": "+971 50 997 4470",
+    "url": "tel:+971509974470"
+  },
+  {
+    "id": "github",
+    "label": "GitHub",
+    "value": "github.com/Unknown-404-code",
+    "url": "https://github.com/Unknown-404-code"
+  },
+  {
+    "id": "linkedin",
+    "label": "LinkedIn",
+    "value": "linkedin.com/in/yazan-mohammed-7a8560336",
+    "url": "https://www.linkedin.com/in/yazan-mohammed-7a8560336/"
+  }
+]

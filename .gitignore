@@ -4,5 +4,8 @@ dist/
 *.log
 .DS_Store
 assets-src/shelf/
+# 18 MB: download it from the link in its license.txt
+assets-src/phone/*
+!assets-src/phone/license.txt
 .env*.local
 .superpowers/

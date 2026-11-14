@@ -29,7 +29,6 @@ export interface SiteContent {
   menu: MenuEntry[];
   help: Record<string, string>;
   whoami: string;
-  contactLinks: { label: string; url: string }[];
   credits: Credit[];
   classicUrl: string;
 }
@@ -44,7 +43,7 @@ export const site: SiteContent = {
     { id: 'projects', label: 'projects', station: 'shelf', comingSoon: 'Walking over to the bookshelf...' },
     { id: 'certifications', label: 'certifications', station: 'wall', comingSoon: 'Walking over to the wall...' },
     { id: 'about', label: 'about', comingSoon: soon('about') },
-    { id: 'contact', label: 'contact', comingSoon: soon('contact') },
+    { id: 'contact', label: 'contact', station: 'contact', comingSoon: 'Reaching for the phone...' },
   ],
   help: {
     help: 'List the commands you can type',
@@ -59,7 +58,6 @@ export const site: SiteContent = {
     date: 'Print the current date',
   },
   whoami: 'guest',
-  contactLinks: [],
   credits: [
     {
       title: 'Retro CRT Computer (1990s Desktop PC)',
@@ -69,6 +67,30 @@ export const site: SiteContent = {
       licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
       sourceUrl:
         'https://sketchfab.com/3d-models/retro-crt-computer-1990s-desktop-pc-ea9faf1298d24497b916c27a4ea38636',
+    },
+    {
+      title: 'Western Electric 500 Vintage Rotary Telephone',
+      author: 'Skyice',
+      authorUrl: 'https://sketchfab.com/vicky12218',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/western-electric-500-vintage-rotary-telephone-4425a0d9629c420788cf6b0d072f4564',
+    },
+    {
+      title: 'Kaweco Copper Pens',
+      author: 'chemicalX',
+      authorUrl: 'https://sketchfab.com/chemicalX3D',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/kaweco-copper-pens-5727def143fd4e28bd885b49ee6e929e',
+    },
+    {
+      title: '(Umamusume) Coffee mug',
+      author: 'symbol aughhhh',
+      authorUrl: 'https://sketchfab.com/yabadiba',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/umamusume-coffee-mug-516cbafb42d6495ab97d36a937b1e871',
     },
     {
       title: 'Dusty Old Bookshelf',

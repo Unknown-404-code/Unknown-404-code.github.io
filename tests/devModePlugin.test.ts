@@ -135,6 +135,18 @@ describe('dev mode server', () => {
     expect((await call('POST', '/__dev/save', '{nope')).status).toBe(400);
   });
 
+  it('saves a contact line but takes no upload for one', async () => {
+    const file = path.join(root, 'src/config/contact.json');
+    fs.writeFileSync(file, '[]\n');
+    const line = { id: 'email', label: 'Email', value: 'me@example.com', url: 'mailto:me@example.com' };
+    await login();
+    expect((await post('/__dev/save', { kind: 'contact', mode: 'add', item: { ...line, url: 'javascript:x' } })).status).toBe(400);
+    expect((await post('/__dev/save', { kind: 'contact', mode: 'add', item: line })).status).toBe(200);
+    expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual([line]);
+    expect((await call('POST', '/__dev/upload?kind=contact&name=x', PNG)).status).toBe(400);
+    expect((await call('POST', '/__dev/upload?kind=toString&name=x', PNG)).status).toBe(400);
+  });
+
   it('refuses another site, even with the session cookie', async () => {
     await login();
     expect((await post('/__dev/save', { kind: 'cert', mode: 'add', item: cert }, { origin: 'http://evil.com' })).status).toBe(403);
