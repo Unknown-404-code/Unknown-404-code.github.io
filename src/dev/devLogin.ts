@@ -14,7 +14,17 @@ export function askPassword(): Promise<string | null> {
     input.autocomplete = 'off';
     input.spellcheck = false;
     label.append(input);
-    form.append(label);
+    const ok = document.createElement('button');
+    ok.type = 'submit';
+    ok.textContent = 'OK';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel';
+    cancel.addEventListener('click', () => dialog.close());
+    const actions = document.createElement('div');
+    actions.className = 'dev-login__actions';
+    actions.append(ok, cancel);
+    form.append(label, actions);
     dialog.append(form);
 
     let entered: string | null = null;

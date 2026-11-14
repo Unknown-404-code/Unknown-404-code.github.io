@@ -116,6 +116,25 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
     send(res, 200, { ok: true });
   }
 
+  /** Takes one entry out of its list. Its images stay on disk: another entry may still use them. */
+  async function remove(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const body = await readBody(req, MAX_JSON_BYTES);
+    if (!body) return refuse(res, 413, 'Too large');
+    let data: { kind?: unknown; id?: unknown };
+    try {
+      data = JSON.parse(body.toString('utf8')) ?? {};
+    } catch {
+      return refuse(res, 400, 'Body is not JSON');
+    }
+    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project or contact');
+    const target = path.join(o.root, KINDS[data.kind].file);
+    const list = JSON.parse(fs.readFileSync(target, 'utf8')) as { id: string }[];
+    const rest = list.filter((x) => x.id !== data.id);
+    if (typeof data.id !== 'string' || rest.length === list.length) return refuse(res, 400, 'no such id');
+    fs.writeFileSync(target, JSON.stringify(rest, null, 2) + '\n');
+    send(res, 200, { ok: true });
+  }
+
   async function upload(req: IncomingMessage, res: ServerResponse, query: URLSearchParams): Promise<void> {
     const kind = query.get('kind');
     if (kind !== 'cert' && kind !== 'project') return refuse(res, 400, 'kind must be cert or project');
@@ -152,9 +171,9 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
       if (active(req)) token = null;
       return send(res, 200, { ok: true }, cookie('', '; Max-Age=0'));
     }
-    if (route === 'POST save' || route === 'POST upload') {
+    if (route === 'POST save' || route === 'POST upload' || route === 'POST delete') {
       if (!active(req)) return refuse(res, 401, 'Not logged in');
-      return run(route === 'POST save' ? save(req, res) : upload(req, res, url.searchParams));
+      return run(route === 'POST save' ? save(req, res) : route === 'POST delete' ? remove(req, res) : upload(req, res, url.searchParams));
     }
     refuse(res, 404, 'No such dev endpoint');
   };

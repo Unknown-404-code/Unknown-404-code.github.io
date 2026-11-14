@@ -64,6 +64,7 @@ The published site contains none of it: no command, no password, no way to save.
 | Command | Does |
 |---|---|
 | `dev help` | Lists the dev commands |
+| `list certs`, `list projects`, `list contacts` | Shows the ids that `edit` takes |
 | `add cert` | Hangs a new certificate |
 | `edit cert <id>` | Changes a certificate |
 | `add project` | Shelves a new project |
@@ -72,7 +73,8 @@ The published site contains none of it: no command, no password, no way to save.
 
 Saving writes `src/config/certificates.json` or `projects.json` and puts images in
 `public/certificates/` or `public/projects/`; the page reloads to show the result. Commit and deploy
-as usual. To delete or reorder entries, edit the JSON file.
+as usual. To delete an entry, open it with `edit` and press Delete; it asks before it does. Its images stay
+on disk. To reorder entries, edit the JSON file.
 
 The dev server answers dev mode requests only from this PC and this page, makes a guesser wait after
 five wrong passwords, accepts only PNG, JPEG and WebP images up to 5 MB, and checks every field

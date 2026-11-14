@@ -56,12 +56,19 @@ function imageField(label: string, current: string, onPick: (file: File) => void
   return h('label', { className: 'dev-form__field' }, h('span', {}, label), input, h('small', {}, 'PNG, JPEG or WebP, 5 MB at most'), preview);
 }
 
-/** The shared panel: title, error line, fields, Save and Cancel. */
-function panel(title: string, body: Node[], save: () => Promise<Outcome>, onSessionLost: () => void): void {
+/** The shared panel: title, error line, fields, Save and Cancel. With `remove`, also Delete, which asks first. */
+function panel(
+  title: string,
+  body: Node[],
+  save: () => Promise<Outcome>,
+  onSessionLost: () => void,
+  remove?: { id: string; run: () => Promise<Outcome> },
+): void {
   const alert = h('p', { className: 'dev-form__alert' });
   alert.setAttribute('role', 'alert');
   const saveButton = h('button', { type: 'submit', textContent: 'Save' });
-  const form = h('form', {}, ...body, h('div', { className: 'dev-form__actions' }, saveButton, button('Cancel', () => shut())));
+  const actions = h('div', { className: 'dev-form__actions' }, saveButton, button('Cancel', () => shut()));
+  const form = h('form', {}, ...body, actions);
   form.noValidate = true;
   const dialog = h('dialog', { className: 'dev-form' }, h('h2', { textContent: title }), alert, form);
   dialog.setAttribute('aria-label', title);
@@ -71,13 +78,9 @@ function panel(title: string, body: Node[], save: () => Promise<Outcome>, onSess
     dialog.remove();
   };
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (saveButton.disabled) return;
-    saveButton.disabled = true;
-    alert.textContent = '';
-    void save()
-      .catch((): Outcome => problem('Something went wrong while saving'))
+  const settle = (work: Promise<Outcome>, doing: string) =>
+    void work
+      .catch((): Outcome => problem(`Something went wrong while ${doing}`))
       .then((result) => {
         saveButton.disabled = false;
         if (result.ok) return shut(); // the dev server's reload shows the result
@@ -88,7 +91,40 @@ function panel(title: string, body: Node[], save: () => Promise<Outcome>, onSess
         alert.textContent = result.error;
         dialog.scrollTop = 0;
       });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (saveButton.disabled) return;
+    saveButton.disabled = true;
+    alert.textContent = '';
+    settle(save(), 'saving');
   });
+
+  if (remove) {
+    // Delete never acts on one click: it swaps the buttons for a question, and No is the one in focus.
+    const yes = button('Yes, delete', () => {
+      if (saveButton.disabled) return;
+      saveButton.disabled = true;
+      ask.hidden = true;
+      actions.hidden = false;
+      settle(remove.run(), 'deleting');
+    });
+    const no = button('No, keep it', () => {
+      ask.hidden = true;
+      actions.hidden = false;
+    });
+    const ask = h('div', { className: 'dev-form__actions dev-form__confirm' }, h('span', {}, `Delete ${remove.id}?`), yes, no);
+    ask.hidden = true;
+    const del = button('Delete', () => {
+      actions.hidden = true;
+      ask.hidden = false;
+      no.focus();
+    });
+    del.className = 'dev-form__delete';
+    actions.append(del);
+    form.append(ask);
+  }
+
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
@@ -166,6 +202,7 @@ export function createDevForms(o: {
         return api.save('cert', original ? 'edit' : 'add', fieldsToCert(f, original));
       },
       o.onSessionLost,
+      original && { id: original.id, run: () => api.remove('cert', original.id) },
     );
   }
 
@@ -262,6 +299,7 @@ export function createDevForms(o: {
         return api.save('project', original ? 'edit' : 'add', fieldsToProject(f, original));
       },
       o.onSessionLost,
+      original && { id: original.id, run: () => api.remove('project', original.id) },
     );
   }
 
@@ -285,6 +323,7 @@ export function createDevForms(o: {
         return api.save('contact', original ? 'edit' : 'add', { id: f.id, label: f.title.trim(), value: f.value.trim(), url: f.url.trim() });
       },
       o.onSessionLost,
+      original && { id: original.id, run: () => api.remove('contact', original.id) },
     );
   }
 

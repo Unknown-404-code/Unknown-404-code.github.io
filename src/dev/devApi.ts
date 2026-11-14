@@ -7,6 +7,7 @@ export interface DevApi {
   login(password: string): Promise<boolean>;
   logout(): Promise<void>;
   save(kind: 'cert' | 'project' | 'contact', mode: 'add' | 'edit', item: unknown): Promise<{ ok: true } | ApiFailure>;
+  remove(kind: 'cert' | 'project' | 'contact', id: string): Promise<{ ok: true } | ApiFailure>;
   upload(kind: 'cert' | 'project', name: string, file: Blob): Promise<{ ok: true; path: string } | ApiFailure>;
 }
 
@@ -33,5 +34,6 @@ export const devApi: DevApi = {
     await call('POST', 'logout', '{}');
   },
   save: (kind, mode, item) => call('POST', 'save', JSON.stringify({ kind, mode, item })),
+  remove: (kind, id) => call('POST', 'delete', JSON.stringify({ kind, id })),
   upload: (kind, name, file) => call<{ path: string }>('POST', `upload?kind=${kind}&name=${encodeURIComponent(name)}`, file),
 };

@@ -93,6 +93,18 @@
   gap: 8px;
   margin-top: 8px;
 }
+.dev-form__actions[hidden] {
+  display: none;
+}
+.dev-form__confirm {
+  align-items: center;
+  color: var(--filament);
+}
+.dev-form .dev-form__delete {
+  margin-left: auto;
+  color: var(--filament);
+  border-color: var(--filament);
+}
 .dev-form__preview {
   max-width: 160px;
   max-height: 120px;
@@ -101,6 +113,7 @@
 }
 
 .dev-login input,
+.dev-login button,
 .dev-form input,
 .dev-form textarea,
 .dev-form select,
@@ -128,9 +141,11 @@
   font: inherit;
   cursor: pointer;
 }
+.dev-login button,
 .dev-form button {
   cursor: pointer;
 }
+.dev-login button[type='submit'],
 .dev-form button[type='submit'] {
   border-color: var(--phosphor);
 }
@@ -138,7 +153,16 @@
   opacity: 0.5;
   cursor: default;
 }
-.dev-login input:focus-visible,
+.dev-login__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.dev-login button {
+  min-width: 88px;
+}
+.dev-login :focus-visible,
 .dev-form :focus-visible {
   outline: 2px solid var(--phosphor);
   outline-offset: 1px;

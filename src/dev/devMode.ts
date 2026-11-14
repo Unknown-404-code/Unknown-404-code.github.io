@@ -41,6 +41,9 @@ export interface DevMode {
 const UNKNOWN = 'Bad command or file name';
 const HELP = [
   '  dev help            List the dev commands',
+  '  list certs          Show the certificate ids',
+  '  list projects       Show the project ids',
+  '  list contacts       Show the contact line ids',
   '  add cert            Hang a new certificate',
   '  edit cert <id>      Change a certificate',
   '  add project         Shelve a new project',
@@ -90,6 +93,14 @@ export function createDevMode(d: DevModeDeps): DevMode {
     return true;
   }
 
+  /** The ids `edit` takes, one a line. */
+  function list(what: string): boolean {
+    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : d.contactIds();
+    if (ids.length) ids.forEach((id) => d.print('  ' + id));
+    else d.print('None yet.');
+    return true;
+  }
+
   return {
     onUnknown(raw) {
       const words = raw.trim().toLowerCase().split(/\s+/);
@@ -105,6 +116,7 @@ export function createDevMode(d: DevModeDeps): DevMode {
       else if (cmd === 'add project') d.forms.project(undefined);
       else if (cmd === 'add contact') d.forms.contact(undefined);
       else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact'].includes(words[1])) return edit(words[1], words[2]);
+      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
       else if (cmd === 'logout') {
         set(false);
         void d.api.logout().catch(() => {});

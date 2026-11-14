@@ -123,6 +123,33 @@ describe('dev mode server', () => {
     expect(fs.readFileSync(certFile(), 'utf8').endsWith(']\n')).toBe(true);
   });
 
+  it('deletes one entry by id and leaves the rest', async () => {
+    await login();
+    await post('/__dev/save', { kind: 'cert', mode: 'add', item: cert });
+    await post('/__dev/save', { kind: 'cert', mode: 'add', item: { ...cert, id: 'other' } });
+    expect((await post('/__dev/delete', { kind: 'cert', id: 'aws' })).status).toBe(200);
+    expect(saved()).toEqual([{ ...cert, id: 'other' }]);
+  });
+
+  it('refuses to delete an id that is not there, or not a string', async () => {
+    await login();
+    await post('/__dev/save', { kind: 'cert', mode: 'add', item: cert });
+    const none = await post('/__dev/delete', { kind: 'cert', id: 'nope' });
+    expect(none.status).toBe(400);
+    expect(none.json?.error).toBe('no such id');
+    expect((await post('/__dev/delete', { kind: 'cert', id: ['aws'] })).status).toBe(400);
+    expect((await post('/__dev/delete', { kind: 'nope', id: 'aws' })).status).toBe(400);
+    expect(saved()).toEqual([cert]);
+  });
+
+  it('refuses a delete without a login', async () => {
+    await login();
+    await post('/__dev/save', { kind: 'cert', mode: 'add', item: cert });
+    cookie = '';
+    expect((await post('/__dev/delete', { kind: 'cert', id: 'aws' })).status).toBe(401);
+    expect(saved()).toEqual([cert]);
+  });
+
   it('refuses a javascript: link and writes nothing', async () => {
     await login();
     expect((await post('/__dev/save', { kind: 'cert', mode: 'add', item: { ...cert, url: 'javascript:x' } })).status).toBe(400);

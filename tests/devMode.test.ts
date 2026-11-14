@@ -15,6 +15,7 @@ function make(over: { password?: string | null; loginOk?: boolean | Error; sessi
       }),
       logout: vi.fn(async () => {}),
       save: vi.fn(),
+      remove: vi.fn(),
       upload: vi.fn(),
     },
     askPassword: vi.fn(async () => (over.password === undefined ? 'pw' : over.password)),
@@ -133,6 +134,23 @@ describe('dev mode, logged in', () => {
     expect(deps.forms.contact).toHaveBeenLastCalledWith('email');
     expect(dev.onUnknown('edit contact nope')).toBe(true);
     expect(printed).toEqual(['No such contact line: nope']);
+  });
+
+  it.each([
+    ['list certs', 'sample-1'],
+    ['list projects', 'lantern'],
+    ['list contacts', 'email'],
+    ['list cert', 'sample-1'],
+  ])('"%s" prints the ids', async (cmd, id) => {
+    const { dev, printed } = await loggedIn();
+    expect(dev.onUnknown(cmd)).toBe(true);
+    expect(printed).toEqual([`  ${id}`]);
+  });
+
+  it('does not list ids when logged out', () => {
+    const { dev, printed } = make();
+    expect(dev.onUnknown('list certs')).toBe(false);
+    expect(printed).toEqual([]);
   });
 
   it('lists its commands', async () => {
