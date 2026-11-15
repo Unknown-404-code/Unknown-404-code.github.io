@@ -18,6 +18,7 @@ export interface DevForms {
   project(id?: string): void;
   track(id?: string): void;
   ambience(id?: string): void;
+  sfx(id?: string): void;
   contact(id?: string): void;
   disk(id?: string): void;
 }
@@ -34,6 +35,7 @@ export interface DevModeDeps {
   diskIds: () => string[];
   trackIds: () => string[];
   ambienceIds: () => string[];
+  sfxIds: () => string[];
 }
 
 export interface DevMode {
@@ -66,6 +68,8 @@ const HELP = [
   '  edit track <id>     Change a tune on the radio, or its volume',
   '  list ambience       Show the room sound ids',
   '  edit ambience <id>  Change a room sound, or its volume',
+  '  list sfx            Show the screen sound ids',
+  '  edit sfx <id>       Change a screen sound, or its volume',
   '  logout              Leave dev mode',
 ];
 
@@ -111,6 +115,9 @@ export function createDevMode(d: DevModeDeps): DevMode {
     } else if (what === 'ambience') {
       if (d.ambienceIds().includes(id)) d.forms.ambience(id);
       else d.print(`No such room sound: ${id}`);
+    } else if (what === 'sfx') {
+      if (d.sfxIds().includes(id)) d.forms.sfx(id);
+      else d.print(`No such screen sound: ${id}`);
     } else {
       if (d.contactIds().includes(id)) d.forms.contact(id);
       else d.print(`No such contact line: ${id}`);
@@ -120,7 +127,7 @@ export function createDevMode(d: DevModeDeps): DevMode {
 
   /** The ids `edit` takes, one a line. */
   function list(what: string): boolean {
-    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : what === 'disk' ? d.diskIds() : what === 'track' ? d.trackIds() : what === 'ambience' ? d.ambienceIds() : d.contactIds();
+    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : what === 'disk' ? d.diskIds() : what === 'track' ? d.trackIds() : what === 'ambience' ? d.ambienceIds() : what === 'sfx' ? d.sfxIds() : d.contactIds();
     if (ids.length) ids.forEach((id) => d.print('  ' + id));
     else d.print('None yet.');
     return true;
@@ -142,8 +149,8 @@ export function createDevMode(d: DevModeDeps): DevMode {
       else if (cmd === 'add contact') d.forms.contact(undefined);
       else if (cmd === 'add disk') d.forms.disk(undefined);
       else if (cmd === 'add track') d.forms.track(undefined);
-      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience'].includes(words[1])) return edit(words[1], words[2]);
-      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
+      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience', 'sfx'].includes(words[1])) return edit(words[1], words[2]);
+      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience', 'sfx'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
       else if (cmd === 'logout') {
         set(false);
         void d.api.logout().catch(() => {});
@@ -170,6 +177,7 @@ export async function initDevMode(ctx: {
   disks: Disk[];
   tracks: Track[];
   ambience: Track[];
+  sfx: Track[];
 }): Promise<(raw: string) => boolean> {
   await import('../styles/dev.css');
   const [{ devApi }, { askPassword }, { createDevForms }] = await Promise.all([
@@ -189,7 +197,7 @@ export async function initDevMode(ctx: {
     api: devApi,
     askPassword,
     print: (text) => ctx.terminal.print(text),
-    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, disks: ctx.disks, tracks: ctx.tracks, ambience: ctx.ambience, onSessionLost: () => dev.sessionLost() }),
+    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, disks: ctx.disks, tracks: ctx.tracks, ambience: ctx.ambience, sfx: ctx.sfx, onSessionLost: () => dev.sessionLost() }),
     badge: (on) => (badge.hidden = !on),
     certIds: () => ctx.certificates.map((c) => c.id),
     projectIds: () => ctx.projects.map((p) => p.id),
@@ -197,6 +205,7 @@ export async function initDevMode(ctx: {
     diskIds: () => ctx.disks.map((d) => d.id),
     trackIds: () => ctx.tracks.map((t) => t.id),
     ambienceIds: () => ctx.ambience.map((t) => t.id),
+    sfxIds: () => ctx.sfx.map((t) => t.id),
   });
   await dev.restore();
   return dev.onUnknown;

@@ -12,6 +12,8 @@ export interface TermLine {
 }
 
 export type TerminalEffect = { type: 'goto'; station: string } | { type: 'credits' } | { type: 'classic' };
+/** key: the visitor typed. type: the screen typed. hover: another option lit. select: something ran. */
+export type TerminalSound = 'key' | 'type' | 'hover' | 'select';
 
 export interface TerminalOptions {
   cols: number;
@@ -22,6 +24,7 @@ export interface TerminalOptions {
   onLine?: (line: TermLine) => void;
   /** Offered every command the terminal does not know. Return true to take it and silence the usual reply. */
   onUnknown?: (raw: string) => boolean;
+  onSound?: (s: TerminalSound) => void;
   now?: () => Date;
 }
 
@@ -66,6 +69,7 @@ export class Terminal {
   private readonly now: () => Date;
   private readonly onLine?: (line: TermLine) => void;
   private readonly onUnknown?: (raw: string) => boolean;
+  private readonly sound: (s: TerminalSound) => void;
   private out: TermLine[] = [];
   private queue: QueueItem[] = [];
   /** Line currently being typed out (not yet in `out`). */
@@ -87,6 +91,7 @@ export class Terminal {
     this.now = o.now ?? (() => new Date());
     this.onLine = o.onLine;
     this.onUnknown = o.onUnknown;
+    this.sound = o.onSound ?? (() => {});
   }
 
   private commit(line: TermLine): void {
@@ -176,6 +181,7 @@ export class Terminal {
         kind: 'dim',
       };
       this.changed();
+      this.sound('type');
       if (done) {
         this.count = null;
         this.onLine?.(this.out[this.out.length - 1]);
@@ -199,6 +205,7 @@ export class Terminal {
         this.partial = null;
       }
       this.changed();
+      this.sound('type');
       return true;
     }
     const next = this.queue.shift();
@@ -256,6 +263,7 @@ export class Terminal {
 
   typeChar(s: string): void {
     if (!this.menuVisible) return;
+    this.sound('key');
     for (const ch of s) {
       if (!isPrintable(ch) || this.input.length >= this.maxInput) continue;
       this.input += ch;
@@ -265,6 +273,7 @@ export class Terminal {
 
   backspace(): void {
     if (!this.menuVisible || !this.input) return;
+    this.sound('key');
     this.input = this.input.slice(0, -1);
     if (!this.input) this.browsing = false;
     this.changed();
@@ -320,12 +329,14 @@ export class Terminal {
     if (!this.menuVisible) return;
     const n = this.site.menu.length;
     this.menuIndex = (((this.menuIndex + delta) % n) + n) % n;
+    this.sound('hover');
     this.changed();
   }
 
   selectMenu(i: number): void {
     if (!this.menuVisible || i < 0 || i >= this.site.menu.length || i === this.menuIndex) return;
     this.menuIndex = i;
+    this.sound('hover');
     this.changed();
   }
 
@@ -342,6 +353,7 @@ export class Terminal {
     const raw = command.trim();
     const cmd = raw.toLowerCase();
     if (!cmd || !this.menuVisible) return; // nothing runs until the boot sequence has finished
+    this.sound('select');
     if (this.busy) this.finishTyping(); // keep replies in order: flush the one still typing
     this.print(this.site.prompt + raw);
     const reply = (...lines: [string, LineKind?][]) =>

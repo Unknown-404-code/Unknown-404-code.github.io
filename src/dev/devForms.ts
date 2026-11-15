@@ -154,6 +154,7 @@ export function createDevForms(o: {
   disks: Disk[];
   tracks: Track[];
   ambience: Track[];
+  sfx: Track[];
   onSessionLost: () => void;
 }): DevForms {
   const { api } = o;
@@ -357,9 +358,9 @@ export function createDevForms(o: {
   }
 
   /** A radio tune or a room sound: the same few fields, in their own lists. */
-  function sound(kind: 'track' | 'ambience', id?: string): void {
-    const original = (kind === 'track' ? o.tracks : o.ambience).find((t) => t.id === id);
-    const noun = kind === 'track' ? 'track' : 'room sound';
+  function sound(kind: 'track' | 'ambience' | 'sfx', id?: string): void {
+    const original = { track: o.tracks, ambience: o.ambience, sfx: o.sfx }[kind].find((t) => t.id === id);
+    const noun = { track: 'track', ambience: 'room sound', sfx: 'screen sound' }[kind];
     const f = { id: original?.id ?? '', title: original?.title ?? '', src: original?.src ?? '/audio/', volume: String(original?.volume ?? 0.5) };
     const { id: idRow, title } = idField(f, !original);
     panel(
@@ -382,5 +383,5 @@ export function createDevForms(o: {
     );
   }
 
-  return { cert, project, contact, disk, track: (id) => sound('track', id), ambience: (id) => sound('ambience', id) };
+  return { cert, project, contact, disk, track: (id) => sound('track', id), ambience: (id) => sound('ambience', id), sfx: (id) => sound('sfx', id) };
 }

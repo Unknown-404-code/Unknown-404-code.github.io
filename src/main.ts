@@ -14,7 +14,7 @@ import { loadCrt } from './world/crt';
 import { createDeskLamp } from './world/deskLamp';
 import { createRadio } from './world/radio';
 import { createSound } from './audio/sound';
-import { ambience, tracks } from './config/radio';
+import { ambience, sfx, tracks } from './config/radio';
 import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
 import { BOOK, computeReadingPose, shelfSlots } from './book/bookPose';
@@ -83,7 +83,7 @@ async function boot() {
   // Corner links, usable from the first frame.
   const hud = $('#hud');
   hud.innerHTML = `<button type="button" data-credits>credits</button><a href="${site.classicUrl}">classic view</a><button type="button" data-sound></button>`;
-  const sound = createSound(tracks, ambience);
+  const sound = createSound(tracks, ambience, sfx);
   const soundButton = hud.querySelector<HTMLButtonElement>('[data-sound]')!;
   const showSound = () => {
     soundButton.textContent = sound.muted ? 'sound: off' : 'sound: on';
@@ -249,6 +249,7 @@ async function boot() {
     site,
     onEffect,
     onLine: (l) => mirror.line(l),
+    onSound: (s) => sound.play(s),
     // A disk's file name typed at the prompt reads it without a walk to the desk.
     onUnknown(raw) {
       const disk = diskFor(raw, disks);
@@ -516,7 +517,7 @@ async function boot() {
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
   if (import.meta.env.DEV) {
-    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks, tracks, ambience });
+    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks, tracks, ambience, sfx });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
     Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, lamp, radio, sound, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });

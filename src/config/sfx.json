@@ -1,0 +1,26 @@
+[
+  {
+    "id": "key",
+    "title": "Your typing",
+    "src": "/audio/sfx-key.mp3",
+    "volume": 1
+  },
+  {
+    "id": "type",
+    "title": "The screen typing by itself",
+    "src": "/audio/sfx-key.mp3",
+    "volume": 0.6
+  },
+  {
+    "id": "hover",
+    "title": "Moving over a menu option",
+    "src": "/audio/sfx-hover.mp3",
+    "volume": 0.24
+  },
+  {
+    "id": "select",
+    "title": "Choosing an option",
+    "src": "/audio/sfx-select.mp3",
+    "volume": 0.2
+  }
+]
