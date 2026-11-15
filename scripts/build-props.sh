@@ -13,6 +13,8 @@ opt pen --simplify false
 opt mug --simplify false
 # 85k triangles and 33 MB of maps as downloaded. Its source is not committed either.
 opt lamp --texture-size 512 --simplify-ratio 0.3 --simplify-error 0.001
+# 51 MB of maps as downloaded. Its source is not committed either.
+opt radio --texture-size 512 --simplify false
 # The floppy's materials are the old specular kind, which three.js no longer reads: convert first.
 npx -y @gltf-transform/cli@4 metalrough assets-src/floppy/scene.gltf assets-src/floppy/metalrough.glb
 npx -y @gltf-transform/cli@4 optimize assets-src/floppy/metalrough.glb public/models/floppy.glb \

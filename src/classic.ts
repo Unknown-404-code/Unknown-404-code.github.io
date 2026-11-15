@@ -45,6 +45,7 @@ document.querySelector('#app')!.innerHTML = `
   </header>
   <main>
     ${site.menu
+      .filter((m) => m.id !== 'radio') // the radio is a thing in the room, with nothing to read
       .map(
         (m) => `<section id="${m.id}" aria-labelledby="h-${m.id}">
           <h2 id="h-${m.id}">${esc(m.label)}</h2>

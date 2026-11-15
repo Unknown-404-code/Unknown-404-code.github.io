@@ -10,5 +10,8 @@ assets-src/phone/*
 # 34 MB, the same way
 assets-src/lamp/*
 !assets-src/lamp/license.txt
+# 51 MB
+assets-src/radio/*
+!assets-src/radio/license.txt
 .env*.local
 .superpowers/

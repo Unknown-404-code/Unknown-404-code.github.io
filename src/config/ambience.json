@@ -1,0 +1,8 @@
+[
+  {
+    "id": "room-tone",
+    "title": "Room tone",
+    "src": "/audio/room-tone.mp3",
+    "volume": 1
+  }
+]

@@ -21,6 +21,7 @@ import {
   validateCertificate,
   validateContact,
   validateDisk,
+  validateTrack,
   validateProject,
   type Result,
 } from './devModeRules';
@@ -39,6 +40,8 @@ const KINDS = {
   project: { file: 'src/config/projects.json', validate: validateProject as (v: unknown) => Result<{ id: string }> },
   contact: { file: 'src/config/contact.json', validate: validateContact as (v: unknown) => Result<{ id: string }> },
   disk: { file: 'src/config/about.json', validate: validateDisk as (v: unknown) => Result<{ id: string }> },
+  track: { file: 'src/config/radio.json', validate: validateTrack as (v: unknown) => Result<{ id: string }> },
+  ambience: { file: 'src/config/ambience.json', validate: validateTrack as (v: unknown) => Result<{ id: string }> },
 };
 const isKind = (v: unknown): v is keyof typeof KINDS => typeof v === 'string' && Object.hasOwn(KINDS, v);
 
@@ -106,7 +109,7 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
     } catch {
       return refuse(res, 400, 'Body is not JSON');
     }
-    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project, contact or disk');
+    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project, contact, disk, track or ambience');
     if (data.mode !== 'add' && data.mode !== 'edit') return refuse(res, 400, 'mode must be add or edit');
     const { file, validate } = KINDS[data.kind];
     const item = validate(data.item);
@@ -128,7 +131,7 @@ export function createDevHandler(o: DevHandlerOptions): (req: IncomingMessage, r
     } catch {
       return refuse(res, 400, 'Body is not JSON');
     }
-    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project, contact or disk');
+    if (!isKind(data.kind)) return refuse(res, 400, 'kind must be cert, project, contact, disk, track or ambience');
     const target = path.join(o.root, KINDS[data.kind].file);
     const list = JSON.parse(fs.readFileSync(target, 'utf8')) as { id: string }[];
     const rest = list.filter((x) => x.id !== data.id);

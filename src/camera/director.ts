@@ -26,10 +26,10 @@ export interface DirectorOptions {
   fade: HTMLElement;
 }
 
-export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving' | 'shelf' | 'wall' | 'contact' | 'about';
+export type DirectorState = 'idle' | 'intro' | 'terminal' | 'moving' | 'shelf' | 'wall' | 'contact' | 'about' | 'radio';
 
 /** The state the camera is in once it stands at a station. Both views of the certificates are 'wall'. */
-const STANDING: Record<string, DirectorState> = { terminal: 'terminal', shelf: 'shelf', wall: 'wall', certificate: 'wall', contact: 'contact', about: 'about' };
+const STANDING: Record<string, DirectorState> = { terminal: 'terminal', shelf: 'shelf', wall: 'wall', certificate: 'wall', contact: 'contact', about: 'about', radio: 'radio' };
 
 export interface Director {
   readonly state: DirectorState;
@@ -215,7 +215,7 @@ export function createDirector(o: DirectorOptions): Director {
     },
 
     update(dt) {
-      if ((state !== 'terminal' && state !== 'shelf' && state !== 'wall' && state !== 'contact' && state !== 'about') || !q.parallax) return;
+      if ((state !== 'terminal' && state !== 'shelf' && state !== 'wall' && state !== 'contact' && state !== 'about' && state !== 'radio') || !q.parallax) return;
       const k = 1 - Math.exp(-dt * 4);
       parallax.x += (parallax.tx - parallax.x) * k;
       parallax.y += (parallax.ty - parallax.y) * k;
@@ -234,7 +234,7 @@ export function createDirector(o: DirectorOptions): Director {
     reframe() {
       registerStation(terminalStation());
       if (state === 'terminal') place(stations.terminal);
-      if (state === 'shelf' || state === 'wall' || state === 'contact' || state === 'about') place(stations[current]);
+      if (state === 'shelf' || state === 'wall' || state === 'contact' || state === 'about' || state === 'radio') place(stations[current]);
     },
   };
 }

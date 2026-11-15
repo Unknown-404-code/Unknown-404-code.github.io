@@ -6,6 +6,7 @@
  * Adding a new part to the site? Give its content a JSON file and add its commands and form here.
  */
 import type { Disk } from '../config/about';
+import type { Track } from '../config/radio';
 import type { Certificate } from '../config/certificates';
 import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
@@ -15,6 +16,8 @@ import type { DevApi } from './devApi';
 export interface DevForms {
   cert(id?: string): void;
   project(id?: string): void;
+  track(id?: string): void;
+  ambience(id?: string): void;
   contact(id?: string): void;
   disk(id?: string): void;
 }
@@ -29,6 +32,8 @@ export interface DevModeDeps {
   projectIds: () => string[];
   contactIds: () => string[];
   diskIds: () => string[];
+  trackIds: () => string[];
+  ambienceIds: () => string[];
 }
 
 export interface DevMode {
@@ -48,6 +53,7 @@ const HELP = [
   '  list projects       Show the project ids',
   '  list contacts       Show the contact line ids',
   '  list disks          Show the floppy disk ids',
+  '  list tracks         Show the radio tune ids',
   '  add cert            Hang a new certificate',
   '  edit cert <id>      Change a certificate',
   '  add project         Shelve a new project',
@@ -56,6 +62,10 @@ const HELP = [
   '  edit contact <id>   Change a line on the contact card',
   '  add disk            Put a new floppy disk on the desk',
   '  edit disk <id>      Change what a floppy disk holds',
+  '  add track           Give the radio another tune',
+  '  edit track <id>     Change a tune on the radio, or its volume',
+  '  list ambience       Show the room sound ids',
+  '  edit ambience <id>  Change a room sound, or its volume',
   '  logout              Leave dev mode',
 ];
 
@@ -95,6 +105,12 @@ export function createDevMode(d: DevModeDeps): DevMode {
     } else if (what === 'disk') {
       if (d.diskIds().includes(id)) d.forms.disk(id);
       else d.print(`No such disk: ${id}`);
+    } else if (what === 'track') {
+      if (d.trackIds().includes(id)) d.forms.track(id);
+      else d.print(`No such track: ${id}`);
+    } else if (what === 'ambience') {
+      if (d.ambienceIds().includes(id)) d.forms.ambience(id);
+      else d.print(`No such room sound: ${id}`);
     } else {
       if (d.contactIds().includes(id)) d.forms.contact(id);
       else d.print(`No such contact line: ${id}`);
@@ -104,7 +120,7 @@ export function createDevMode(d: DevModeDeps): DevMode {
 
   /** The ids `edit` takes, one a line. */
   function list(what: string): boolean {
-    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : what === 'disk' ? d.diskIds() : d.contactIds();
+    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : what === 'disk' ? d.diskIds() : what === 'track' ? d.trackIds() : what === 'ambience' ? d.ambienceIds() : d.contactIds();
     if (ids.length) ids.forEach((id) => d.print('  ' + id));
     else d.print('None yet.');
     return true;
@@ -125,8 +141,9 @@ export function createDevMode(d: DevModeDeps): DevMode {
       else if (cmd === 'add project') d.forms.project(undefined);
       else if (cmd === 'add contact') d.forms.contact(undefined);
       else if (cmd === 'add disk') d.forms.disk(undefined);
-      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact', 'disk'].includes(words[1])) return edit(words[1], words[2]);
-      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact', 'disk'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
+      else if (cmd === 'add track') d.forms.track(undefined);
+      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience'].includes(words[1])) return edit(words[1], words[2]);
+      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact', 'disk', 'track', 'ambience'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
       else if (cmd === 'logout') {
         set(false);
         void d.api.logout().catch(() => {});
@@ -151,6 +168,8 @@ export async function initDevMode(ctx: {
   projects: Project[];
   contacts: ContactEntry[];
   disks: Disk[];
+  tracks: Track[];
+  ambience: Track[];
 }): Promise<(raw: string) => boolean> {
   await import('../styles/dev.css');
   const [{ devApi }, { askPassword }, { createDevForms }] = await Promise.all([
@@ -170,12 +189,14 @@ export async function initDevMode(ctx: {
     api: devApi,
     askPassword,
     print: (text) => ctx.terminal.print(text),
-    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, disks: ctx.disks, onSessionLost: () => dev.sessionLost() }),
+    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, disks: ctx.disks, tracks: ctx.tracks, ambience: ctx.ambience, onSessionLost: () => dev.sessionLost() }),
     badge: (on) => (badge.hidden = !on),
     certIds: () => ctx.certificates.map((c) => c.id),
     projectIds: () => ctx.projects.map((p) => p.id),
     contactIds: () => ctx.contacts.map((c) => c.id),
     diskIds: () => ctx.disks.map((d) => d.id),
+    trackIds: () => ctx.tracks.map((t) => t.id),
+    ambienceIds: () => ctx.ambience.map((t) => t.id),
   });
   await dev.restore();
   return dev.onUnknown;

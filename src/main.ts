@@ -12,6 +12,9 @@ import { createDust } from './world/dust';
 import { createEnvironment, ENV_INTENSITY } from './world/environment';
 import { loadCrt } from './world/crt';
 import { createDeskLamp } from './world/deskLamp';
+import { createRadio } from './world/radio';
+import { createSound } from './audio/sound';
+import { ambience, tracks } from './config/radio';
 import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
 import { BOOK, computeReadingPose, shelfSlots } from './book/bookPose';
@@ -45,7 +48,7 @@ import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
 
 /** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
-const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5, contact: 0.25, about: 0.3 };
+const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5, contact: 0.25, about: 0.3, radio: 0.25 };
 /** How far the room falls away while a book is open. */
 const READING_DIM = { bulb: 0.6, ambient: 0.4 };
 
@@ -79,7 +82,18 @@ async function boot() {
 
   // Corner links, usable from the first frame.
   const hud = $('#hud');
-  hud.innerHTML = `<button type="button" data-credits>credits</button><a href="${site.classicUrl}">classic view</a>`;
+  hud.innerHTML = `<button type="button" data-credits>credits</button><a href="${site.classicUrl}">classic view</a><button type="button" data-sound></button>`;
+  const sound = createSound(tracks, ambience);
+  const soundButton = hud.querySelector<HTMLButtonElement>('[data-sound]')!;
+  const showSound = () => {
+    soundButton.textContent = sound.muted ? 'sound: off' : 'sound: on';
+    soundButton.setAttribute('aria-pressed', String(!sound.muted));
+  };
+  soundButton.addEventListener('click', () => {
+    sound.setMuted(!sound.muted);
+    showSound();
+  });
+  showSound();
   let refocus: () => void = () => {};
   const credits = createCredits($<HTMLDialogElement>('#credits'), site.credits, () => refocus());
   hud.querySelector('[data-credits]')!.addEventListener('click', () => credits.open());
@@ -161,6 +175,19 @@ async function boot() {
   // After the disks: both listen to the pointer, and the lamp's cursor must be set last.
   const lamp = createDeskLamp({ q, camera, canvas: renderer.domElement, manager: loader.manager, room, active: () => director.state === 'about' });
   scene.add(lamp.object3D);
+  /** Switches the radio's music over. False if it has none. */
+  const toggleRadio = (): boolean => {
+    const switched = sound.setRadio(!sound.radioOn);
+    radio.setOn(sound.radioOn);
+    return switched;
+  };
+  const radio = createRadio({ q, camera, canvas: renderer.domElement, manager: loader.manager, room, active: () => director.state === 'contact' || director.state === 'radio',
+    onClick: toggleRadio,
+    fly: (duration) => director.goTo('radio', { duration }),
+    onView: (open) => (open ? back.show('back to terminal') : back.hide()),
+    onLeave: () => leaveShelf(),
+  });
+  scene.add(radio.object3D);
 
   // Losing the bookcase costs the projects room, not the site: the terminal says so and carries on.
   let bookcase: Bookcase | null = null;
@@ -171,7 +198,8 @@ async function boot() {
   } catch (err) {
     console.error(err);
   }
-  await Promise.all([corner.ready, floppies.ready, lamp.ready]);
+  await Promise.all([corner.ready, floppies.ready, lamp.ready, radio.ready]);
+  radio.setOn(sound.radioOn);
   loader.progress(0.85);
 
   const books: BookMesh[] = bookcase ? timed(() => projects.map((project, i) => createBookMesh(project, i, q))) : [];
@@ -209,6 +237,7 @@ async function boot() {
     else if (e.type === 'goto' && e.station === 'wall') goToWall();
     else if (e.type === 'goto' && e.station === 'contact') goToContact();
     else if (e.type === 'goto' && e.station === 'about') goToAbout();
+    else if (e.type === 'goto' && e.station === 'radio') goToRadio();
     else if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
@@ -227,7 +256,10 @@ async function boot() {
       // The lamp's switch for those who cannot click it.
       const switched = /^(lamp|light)$/i.test(raw.trim()) && lamp.toggle();
       if (switched) terminal.say([`The desk lamp is ${lamp.on ? 'on' : 'off'}.`]);
-      return !!disk || switched || (devUnknown?.(raw) ?? false);
+      // And the radio's.
+      const tuned = /^music$/i.test(raw.trim()) && toggleRadio();
+      if (tuned) terminal.say([`The radio is ${sound.radioOn ? 'on' : 'off'}.`]);
+      return !!disk || switched || tuned || (devUnknown?.(raw) ?? false);
     },
   });
   const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect, q.tier === 'high' ? 1536 : 1024);
@@ -270,7 +302,7 @@ async function boot() {
   const post = createComposer(renderer, scene, camera, q);
 
   // ── the shelf ──────────────────────────────────────────
-  const back = createBackButton($('#back'), () => (game.running ? game.close() : floppies.open ? floppies.back() : corner.open ? corner.back() : wall.view ? wall.back() : shelfInput.back()));
+  const back = createBackButton($('#back'), () => (game.running ? game.close() : floppies.open ? floppies.back() : corner.open ? corner.back() : radio.open ? radio.back() : wall.view ? wall.back() : shelfInput.back()));
   const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
   function goToShelf() {
     // Only from the terminal: the screen-reader menu can ask from anywhere.
@@ -362,6 +394,12 @@ async function boot() {
     corner.enter();
   }
 
+  function goToRadio() {
+    if (director.state !== 'terminal') return;
+    fillRoom(AMBIENT.radio, timings.flyToShelf);
+    radio.enter();
+  }
+
   function goToAbout() {
     if (director.state !== 'terminal') return;
     fillRoom(AMBIENT.about, timings.flyToShelf);
@@ -445,6 +483,7 @@ async function boot() {
     if (bookcase) registerShelf();
     wall.reframe();
     corner.reframe();
+    radio.reframe();
     floppies.reframe();
     director.reframe();
     shelfScene.reframe();
@@ -477,10 +516,10 @@ async function boot() {
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
   if (import.meta.env.DEV) {
-    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks });
+    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks, tracks, ambience });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
-    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, lamp, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
+    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, lamp, radio, sound, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
   }
 }
 

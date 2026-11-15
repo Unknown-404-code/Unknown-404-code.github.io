@@ -4,6 +4,7 @@
  * browser until Save, then go up just before the entry itself; the dev server checks all of it again.
  */
 import type { Disk } from '../config/about';
+import type { Track } from '../config/radio';
 import type { Certificate } from '../config/certificates';
 import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
@@ -151,6 +152,8 @@ export function createDevForms(o: {
   projects: Project[];
   contacts: ContactEntry[];
   disks: Disk[];
+  tracks: Track[];
+  ambience: Track[];
   onSessionLost: () => void;
 }): DevForms {
   const { api } = o;
@@ -353,5 +356,31 @@ export function createDevForms(o: {
     );
   }
 
-  return { cert, project, contact, disk };
+  /** A radio tune or a room sound: the same few fields, in their own lists. */
+  function sound(kind: 'track' | 'ambience', id?: string): void {
+    const original = (kind === 'track' ? o.tracks : o.ambience).find((t) => t.id === id);
+    const noun = kind === 'track' ? 'track' : 'room sound';
+    const f = { id: original?.id ?? '', title: original?.title ?? '', src: original?.src ?? '/audio/', volume: String(original?.volume ?? 0.5) };
+    const { id: idRow, title } = idField(f, !original);
+    panel(
+      original ? `Edit ${noun}: ${original.id}` : `Add ${noun}`,
+      [
+        title.row,
+        idRow.row,
+        field('File', f.src, (v) => (f.src = v), { hint: 'A file you have put in public/audio, such as /audio/radio.mp3' }).row,
+        field('Volume', f.volume, (v) => (f.volume = v), { hint: 'From 0 silent to 1 as loud as the file is' }).row,
+      ],
+      async () => {
+        if (!f.id.trim()) {
+          idRow.input.focus();
+          return problem('id is required');
+        }
+        return api.save(kind, original ? 'edit' : 'add', { id: f.id, title: f.title.trim(), src: f.src.trim(), volume: Number(f.volume) });
+      },
+      o.onSessionLost,
+      original && { id: original.id, run: () => api.remove(kind, original.id) },
+    );
+  }
+
+  return { cert, project, contact, disk, track: (id) => sound('track', id), ambience: (id) => sound('ambience', id) };
 }

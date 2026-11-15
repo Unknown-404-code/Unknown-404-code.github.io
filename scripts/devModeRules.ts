@@ -9,6 +9,7 @@ import type { Certificate } from '../src/config/certificates';
 import type { Disk } from '../src/config/about';
 import type { ContactEntry } from '../src/config/contact';
 import type { Block, Project } from '../src/config/projects';
+import type { Track } from '../src/config/radio';
 import { isContactUrl, isHttpUrl, slugify } from '../src/dev/shared';
 import { MOULDINGS } from '../src/world/frameStyle';
 
@@ -75,7 +76,7 @@ function colour(v: unknown, name: string): string {
 }
 
 /** A file directly inside one public folder: no sub-folders, no dot segments, nothing remote. */
-function imagePath(v: unknown, name: string, folder: 'certificates' | 'projects'): string {
+function imagePath(v: unknown, name: string, folder: 'certificates' | 'projects' | 'audio'): string {
   const s = text(v, name, 200);
   const file = s.startsWith(`/${folder}/`) ? s.slice(folder.length + 2) : '';
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(file) || file.includes('..')) return fail(`${name} must be a file in /${folder}/`);
@@ -155,6 +156,13 @@ export function validateDisk(input: unknown): Result<Disk> {
     };
     optional(d, out, { game: (v) => (typeof v === 'boolean' ? v : fail('game must be true or false')) });
     return out as unknown as Disk;
+  });
+}
+
+export function validateTrack(input: unknown): Result<Track> {
+  return attempt(() => {
+    const t = record(input, 'track', ['id', 'title', 'src', 'volume']);
+    return { id: id(t.id), title: text(t.title, 'title', 80), src: imagePath(t.src, 'src', 'audio'), volume: num(t.volume, 'volume', 0, 1) };
   });
 }
 

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Radio Vintage
+* source:	https://sketchfab.com/3d-models/radio-vintage-c438abd1d02547818b63fcd2a58bf03f
+* author:	Lucas_Bartolomeo (https://sketchfab.com/Lucas_Bartolomeo)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Radio Vintage" (https://sketchfab.com/3d-models/radio-vintage-c438abd1d02547818b63fcd2a58bf03f) by Lucas_Bartolomeo (https://sketchfab.com/Lucas_Bartolomeo) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

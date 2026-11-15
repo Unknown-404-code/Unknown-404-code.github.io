@@ -20,12 +20,14 @@ function make(over: { password?: string | null; loginOk?: boolean | Error; sessi
     },
     askPassword: vi.fn(async () => (over.password === undefined ? 'pw' : over.password)),
     print: (text: string) => printed.push(text),
-    forms: { cert: vi.fn(), project: vi.fn(), contact: vi.fn(), disk: vi.fn() },
+    forms: { cert: vi.fn(), project: vi.fn(), contact: vi.fn(), disk: vi.fn(), track: vi.fn(), ambience: vi.fn() },
     badge: vi.fn(),
     certIds: () => ['sample-1'],
     projectIds: () => ['lantern'],
     contactIds: () => ['email'],
     diskIds: () => ['whoami'],
+    trackIds: () => ['jazz'],
+    ambienceIds: () => ['room-tone'],
   } satisfies DevModeDeps;
   return { dev: createDevMode(deps), deps, printed };
 }

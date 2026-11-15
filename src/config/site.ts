@@ -3,7 +3,7 @@
  * Menu entries can later point at a camera station (see stations.ts) via `station`.
  */
 
-export type MenuId = 'projects' | 'certifications' | 'about' | 'contact';
+export type MenuId = 'projects' | 'certifications' | 'about' | 'contact' | 'radio';
 
 export interface MenuEntry {
   id: MenuId;
@@ -42,6 +42,7 @@ export const site: SiteContent = {
     { id: 'certifications', label: 'certifications', station: 'wall', comingSoon: 'Walking over to the wall...' },
     { id: 'about', label: 'about', station: 'about', comingSoon: 'Reaching for the disks...' },
     { id: 'contact', label: 'contact', station: 'contact', comingSoon: 'Reaching for the phone...' },
+    { id: 'radio', label: 'radio', station: 'radio', comingSoon: 'Leaning over to the radio...' },
   ],
   help: {
     help: 'List the commands you can type',
@@ -49,6 +50,8 @@ export const site: SiteContent = {
     certifications: 'Certificates and courses',
     about: 'Who I am',
     contact: 'How to reach me',
+    radio: 'Walk over to the radio',
+    music: 'Switch the music on or off',
     credits: 'Who made the things in this room',
     classic: 'Open the plain text version of this site',
     clear: 'Clear the screen',
@@ -105,6 +108,21 @@ export const site: SiteContent = {
       license: 'CC BY 4.0',
       licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
       sourceUrl: 'https://sketchfab.com/3d-models/vintage-desk-lamp-b41d1b9a693c400ea8521d34c2f5a37e',
+    },
+    {
+      title: 'Radio Vintage',
+      author: 'Lucas_Bartolomeo',
+      authorUrl: 'https://sketchfab.com/Lucas_Bartolomeo',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/radio-vintage-c438abd1d02547818b63fcd2a58bf03f',
+    },
+    {
+      title: 'Public Domain Jazz (the tune on the radio)',
+      author: 'Alex McCulloch',
+      license: 'CC0 1.0',
+      licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+      sourceUrl: 'https://opengameart.org/content/public-domain-jazz',
     },
     {
       title: 'Dusty Old Bookshelf',
