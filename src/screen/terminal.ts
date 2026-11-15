@@ -329,6 +329,13 @@ export class Terminal {
     this.changed();
   }
 
+  /** Types lines out as a reply, the way a command's answer is typed. */
+  say(lines: string[]): void {
+    if (!this.menuVisible) return;
+    if (this.busy) this.finishTyping();
+    this.enqueue(...lines.map((t) => this.line(t)), this.line(''));
+  }
+
   // ── commands ───────────────────────────────────────────
 
   run(command: string): void {

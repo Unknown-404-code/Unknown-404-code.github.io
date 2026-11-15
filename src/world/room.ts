@@ -95,7 +95,9 @@ export function createRoom(q: Quality): Room {
   return {
     object3D: group,
     deskTopY: DESK.topY,
-    deskCenter: new THREE.Vector3(0, DESK.topY, deskZ),
+    // Not the slab's middle: everything on the desk is placed from this point, 0.4 m from the wall.
+    // The slab reaches further toward the chair, so the keyboard has wood under it.
+    deskCenter: new THREE.Vector3(0, DESK.topY, -D / 2 + 0.4),
     addBlob(x, z, w, d, y = DESK.topY + 0.002) {
       if (!blobMat) return;
       const blob = new THREE.Mesh(new THREE.PlaneGeometry(w, d), blobMat);

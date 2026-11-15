@@ -1,0 +1,23 @@
+[
+  {
+    "id": "whoami",
+    "file": "WHOAMI.TXT",
+    "text": "NAME ....... Yazan Mohammed\nROLE ....... [YOUR ROLE, such as Software Developer]\nBASED IN ... [YOUR CITY]\n\n[Two or three sentences about you: what you build, what you care about, and what you are looking for.]\n\nI built this room, the terminal you are reading, and the disk you just put in the drive."
+  },
+  {
+    "id": "skills",
+    "file": "SKILLS.DAT",
+    "text": "LANGUAGES\n  TypeScript   ████████░░\n  JavaScript   ████████░░\n  [LANGUAGE]   ██████░░░░\n\nGRAPHICS AND WEB\n  three.js     ███████░░░\n  HTML / CSS   ████████░░\n  [FRAMEWORK]  ██████░░░░\n\nTOOLS\n  Git, Vite, Vitest, [YOUR TOOLS]"
+  },
+  {
+    "id": "timeline",
+    "file": "TIMELINE.LOG",
+    "text": "[YEAR]  Wrote my first program.\n[YEAR]  [SCHOOL OR COURSE] started.\n[YEAR]  [FIRST REAL PROJECT OR JOB].\n[YEAR]  [A MILESTONE YOU ARE PROUD OF].\n2026    Built this room. Still adding to it.\n\nEND OF LOG"
+  },
+  {
+    "id": "recover",
+    "file": "RECOVER.EXE",
+    "text": "YOU FOUND THE SECRET DISK. THANKS FOR PLAYING.",
+    "game": true
+  }
+]

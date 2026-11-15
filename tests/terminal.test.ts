@@ -386,3 +386,17 @@ describe('onUnknown', () => {
     expect(t.view().some((l) => /dev/.test(l.text))).toBe(false);
   });
 });
+
+describe('say', () => {
+  it('types lines out as a reply, after flushing the one still typing', () => {
+    const t = new Terminal({ cols: 64, rows: 22, site, onEffect: () => {} });
+    t.boot();
+    t.finishTyping();
+    t.run('about');
+    t.say(['A:\>TYPE X.TXT', '', 'hello']);
+    expect(t.busy).toBe(true);
+    t.finishTyping();
+    const v = t.view().map((l) => l.text);
+    expect(v.indexOf('hello')).toBeGreaterThan(v.indexOf('about: coming soon.'));
+  });
+});

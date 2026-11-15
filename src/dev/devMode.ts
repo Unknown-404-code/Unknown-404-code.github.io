@@ -5,6 +5,7 @@
  *
  * Adding a new part to the site? Give its content a JSON file and add its commands and form here.
  */
+import type { Disk } from '../config/about';
 import type { Certificate } from '../config/certificates';
 import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
@@ -15,6 +16,7 @@ export interface DevForms {
   cert(id?: string): void;
   project(id?: string): void;
   contact(id?: string): void;
+  disk(id?: string): void;
 }
 
 export interface DevModeDeps {
@@ -26,6 +28,7 @@ export interface DevModeDeps {
   certIds: () => string[];
   projectIds: () => string[];
   contactIds: () => string[];
+  diskIds: () => string[];
 }
 
 export interface DevMode {
@@ -44,12 +47,15 @@ const HELP = [
   '  list certs          Show the certificate ids',
   '  list projects       Show the project ids',
   '  list contacts       Show the contact line ids',
+  '  list disks          Show the floppy disk ids',
   '  add cert            Hang a new certificate',
   '  edit cert <id>      Change a certificate',
   '  add project         Shelve a new project',
   '  edit project <id>   Change a project',
   '  add contact         Type a new line on the contact card',
   '  edit contact <id>   Change a line on the contact card',
+  '  add disk            Put a new floppy disk on the desk',
+  '  edit disk <id>      Change what a floppy disk holds',
   '  logout              Leave dev mode',
 ];
 
@@ -86,6 +92,9 @@ export function createDevMode(d: DevModeDeps): DevMode {
     } else if (what === 'project') {
       if (d.projectIds().includes(id)) d.forms.project(id);
       else d.print(`No such project: ${id}`);
+    } else if (what === 'disk') {
+      if (d.diskIds().includes(id)) d.forms.disk(id);
+      else d.print(`No such disk: ${id}`);
     } else {
       if (d.contactIds().includes(id)) d.forms.contact(id);
       else d.print(`No such contact line: ${id}`);
@@ -95,7 +104,7 @@ export function createDevMode(d: DevModeDeps): DevMode {
 
   /** The ids `edit` takes, one a line. */
   function list(what: string): boolean {
-    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : d.contactIds();
+    const ids = what === 'cert' ? d.certIds() : what === 'project' ? d.projectIds() : what === 'disk' ? d.diskIds() : d.contactIds();
     if (ids.length) ids.forEach((id) => d.print('  ' + id));
     else d.print('None yet.');
     return true;
@@ -115,8 +124,9 @@ export function createDevMode(d: DevModeDeps): DevMode {
       else if (cmd === 'add cert') d.forms.cert(undefined);
       else if (cmd === 'add project') d.forms.project(undefined);
       else if (cmd === 'add contact') d.forms.contact(undefined);
-      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact'].includes(words[1])) return edit(words[1], words[2]);
-      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
+      else if (cmd === 'add disk') d.forms.disk(undefined);
+      else if (words.length === 3 && words[0] === 'edit' && ['cert', 'project', 'contact', 'disk'].includes(words[1])) return edit(words[1], words[2]);
+      else if (words.length === 2 && words[0] === 'list' && ['cert', 'project', 'contact', 'disk'].includes(words[1].replace(/s$/, ''))) return list(words[1].replace(/s$/, ''));
       else if (cmd === 'logout') {
         set(false);
         void d.api.logout().catch(() => {});
@@ -140,6 +150,7 @@ export async function initDevMode(ctx: {
   certificates: Certificate[];
   projects: Project[];
   contacts: ContactEntry[];
+  disks: Disk[];
 }): Promise<(raw: string) => boolean> {
   await import('../styles/dev.css');
   const [{ devApi }, { askPassword }, { createDevForms }] = await Promise.all([
@@ -159,11 +170,12 @@ export async function initDevMode(ctx: {
     api: devApi,
     askPassword,
     print: (text) => ctx.terminal.print(text),
-    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, onSessionLost: () => dev.sessionLost() }),
+    forms: createDevForms({ api: devApi, certificates: ctx.certificates, projects: ctx.projects, contacts: ctx.contacts, disks: ctx.disks, onSessionLost: () => dev.sessionLost() }),
     badge: (on) => (badge.hidden = !on),
     certIds: () => ctx.certificates.map((c) => c.id),
     projectIds: () => ctx.projects.map((p) => p.id),
     contactIds: () => ctx.contacts.map((c) => c.id),
+    diskIds: () => ctx.disks.map((d) => d.id),
   });
   await dev.restore();
   return dev.onUnknown;

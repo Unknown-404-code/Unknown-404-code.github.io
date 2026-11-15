@@ -20,11 +20,12 @@ function make(over: { password?: string | null; loginOk?: boolean | Error; sessi
     },
     askPassword: vi.fn(async () => (over.password === undefined ? 'pw' : over.password)),
     print: (text: string) => printed.push(text),
-    forms: { cert: vi.fn(), project: vi.fn(), contact: vi.fn() },
+    forms: { cert: vi.fn(), project: vi.fn(), contact: vi.fn(), disk: vi.fn() },
     badge: vi.fn(),
     certIds: () => ['sample-1'],
     projectIds: () => ['lantern'],
     contactIds: () => ['email'],
+    diskIds: () => ['whoami'],
   } satisfies DevModeDeps;
   return { dev: createDevMode(deps), deps, printed };
 }
@@ -140,6 +141,7 @@ describe('dev mode, logged in', () => {
     ['list certs', 'sample-1'],
     ['list projects', 'lantern'],
     ['list contacts', 'email'],
+    ['list disks', 'whoami'],
     ['list cert', 'sample-1'],
   ])('"%s" prints the ids', async (cmd, id) => {
     const { dev, printed } = await loggedIn();

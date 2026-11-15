@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plankUVs } from './plankUVs';
 
-export const DESK = { width: 1.4, depth: 0.7, topY: 0.75, thickness: 0.04 } as const;
+export const DESK = { width: 1.4, depth: 0.82, topY: 0.75, thickness: 0.04 } as const;
 
 /** One crop of wood, repeated mirrored across the desk's depth, reads as three planks. */
 const PLANK = { length: DESK.width, width: DESK.depth / 3 };

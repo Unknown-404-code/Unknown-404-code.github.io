@@ -6,6 +6,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import type { Certificate } from '../src/config/certificates';
+import type { Disk } from '../src/config/about';
 import type { ContactEntry } from '../src/config/contact';
 import type { Block, Project } from '../src/config/projects';
 import { isContactUrl, isHttpUrl, slugify } from '../src/dev/shared';
@@ -140,6 +141,20 @@ export function validateContact(input: unknown): Result<ContactEntry> {
       value: text(c.value, 'value', 80),
       url: isContactUrl(link) ? link : fail('url must start with https://, http://, mailto: or tel:'),
     };
+  });
+}
+
+export function validateDisk(input: unknown): Result<Disk> {
+  return attempt(() => {
+    const d = record(input, 'disk', ['id', 'file', 'text'], ['game']);
+    const file = text(d.file, 'file', 12);
+    const out: Rec = {
+      id: id(d.id),
+      file: /^[A-Z0-9_-]{1,8}\.[A-Z0-9]{1,3}$/.test(file) ? file : fail('file must be an 8.3 name in capitals, such as WHOAMI.TXT'),
+      text: text(d.text, 'text', 2000),
+    };
+    optional(d, out, { game: (v) => (typeof v === 'boolean' ? v : fail('game must be true or false')) });
+    return out as unknown as Disk;
   });
 }
 

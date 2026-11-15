@@ -33,8 +33,6 @@ export interface SiteContent {
   classicUrl: string;
 }
 
-const soon = (label: string) => `${label}: coming soon. This part of the room is still dark.`;
-
 export const site: SiteContent = {
   name: 'Yazan Mohammed',
   tagline: '[YOUR TAGLINE]',
@@ -42,7 +40,7 @@ export const site: SiteContent = {
   menu: [
     { id: 'projects', label: 'projects', station: 'shelf', comingSoon: 'Walking over to the bookshelf...' },
     { id: 'certifications', label: 'certifications', station: 'wall', comingSoon: 'Walking over to the wall...' },
-    { id: 'about', label: 'about', comingSoon: soon('about') },
+    { id: 'about', label: 'about', station: 'about', comingSoon: 'Reaching for the disks...' },
     { id: 'contact', label: 'contact', station: 'contact', comingSoon: 'Reaching for the phone...' },
   ],
   help: {
@@ -91,6 +89,14 @@ export const site: SiteContent = {
       license: 'CC BY 4.0',
       licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
       sourceUrl: 'https://sketchfab.com/3d-models/umamusume-coffee-mug-516cbafb42d6495ab97d36a937b1e871',
+    },
+    {
+      title: 'Floppy disk',
+      author: 'drumdorf',
+      authorUrl: 'https://sketchfab.com/drumdorf',
+      license: 'CC BY-SA 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by-sa/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/floppy-disk-15444a8efd38476f9457acce300edf0c',
     },
     {
       title: 'Dusty Old Bookshelf',

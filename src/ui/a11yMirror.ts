@@ -1,5 +1,6 @@
 import type { SiteContent } from '../config/site';
 import type { TermLine } from '../screen/terminal';
+import type { Disk } from '../config/about';
 import type { Certificate } from '../config/certificates';
 import type { ContactEntry } from '../config/contact';
 import { projectPlainText, type Project } from '../config/projects';
@@ -19,6 +20,7 @@ export function createA11yMirror(
   projects: Project[],
   certificates: Certificate[],
   contacts: ContactEntry[],
+  disks: Disk[],
   run: (id: string) => void,
 ): A11yMirror {
   root.innerHTML = '';
@@ -91,7 +93,21 @@ export function createA11yMirror(
     card.appendChild(p);
   }
 
-  root.append(h1, tagline, nav, shelf, wall, card, log);
+  // And for the floppy disks. The game's disk holds a game, not words.
+  const about = document.createElement('section');
+  about.setAttribute('aria-label', 'About');
+  for (const d of disks) {
+    const heading = document.createElement('h2');
+    heading.textContent = d.file;
+    about.appendChild(heading);
+    for (const text of d.game ? ['A small game: fly the drive head down a damaged disk to win back a lost message.'] : d.text.split('\n').filter((l) => l.trim())) {
+      const p = document.createElement('p');
+      p.textContent = text;
+      about.appendChild(p);
+    }
+  }
+
+  root.append(h1, tagline, nav, shelf, wall, about, card, log);
 
   let booted = false;
   return {

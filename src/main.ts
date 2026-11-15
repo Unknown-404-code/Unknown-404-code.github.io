@@ -22,6 +22,9 @@ import { createShelfScene } from './shelf/shelfScene';
 import { attachShelfInput } from './shelf/shelfInput';
 import { certificates } from './config/certificates';
 import { contacts } from './config/contact';
+import { diskFor, disks, type Disk } from './config/about';
+import { createFloppyDesk } from './about/floppyDesk';
+import { createGameScreen } from './game/gameScreen';
 import { createCertWall } from './wall/certWall';
 import { createContactCorner } from './contact/contactCorner';
 import { Terminal, type TerminalEffect } from './screen/terminal';
@@ -41,7 +44,7 @@ import { createCredits } from './ui/credits';
 import { hideFallback } from './ui/fallback';
 
 /** Room fill while standing at the shelf, whose inside the desk's bulb barely reaches. */
-const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5, contact: 0.25 };
+const AMBIENT = { room: 0.02, shelf: 0.5, wall: 0.5, contact: 0.25, about: 0.3 };
 /** How far the room falls away while a book is open. */
 const READING_DIM = { bulb: 0.6, ambient: 0.4 };
 
@@ -135,6 +138,25 @@ async function boot() {
     return;
   }
   scene.add(crt.object3D);
+  const floppies = createFloppyDesk({
+    disks,
+    q,
+    camera,
+    canvas: renderer.domElement,
+    manager: loader.manager,
+    room,
+    pc: crt.object3D,
+    fly: (duration) => director.goTo('about', { duration }),
+    active: () => director.state === 'about',
+    onView: (open) => (open ? back.show('back to terminal') : back.hide()),
+    onLeave: () => leaveShelf(),
+    // Back at the screen first, then the drive is read.
+    onInsert(disk) {
+      fillRoom(AMBIENT.room, timings.flyToTerminal);
+      void director.goTo('terminal', { duration: timings.flyToTerminal }).then(() => readDisk(disk));
+    },
+  });
+  scene.add(floppies.object3D);
 
   // Losing the bookcase costs the projects room, not the site: the terminal says so and carries on.
   let bookcase: Bookcase | null = null;
@@ -145,7 +167,7 @@ async function boot() {
   } catch (err) {
     console.error(err);
   }
-  await corner.ready;
+  await Promise.all([corner.ready, floppies.ready]);
   loader.progress(0.85);
 
   const books: BookMesh[] = bookcase ? timed(() => projects.map((project, i) => createBookMesh(project, i, q))) : [];
@@ -168,12 +190,13 @@ async function boot() {
   await fontReady;
   timed(() => books.forEach((b) => b.redrawTitles()));
   corner.redraw();
+  floppies.redraw();
   loader.progress(0.92);
 
   // ── terminal on the glass ──────────────────────────────
   const grid = chooseGrid(window.innerWidth, window.innerHeight, crt.screenInfo.aspect, terminalFill(window.innerWidth / window.innerHeight));
   // A screen-reader menu choice during the intro skips to the terminal first, so the command runs.
-  const mirror = createA11yMirror($('#a11y'), site, projects, certificates, contacts, (id) => {
+  const mirror = createA11yMirror($('#a11y'), site, projects, certificates, contacts, disks, (id) => {
     director.skip();
     terminal.run(id);
   });
@@ -181,6 +204,7 @@ async function boot() {
     if (e.type === 'goto' && e.station === 'shelf') goToShelf();
     else if (e.type === 'goto' && e.station === 'wall') goToWall();
     else if (e.type === 'goto' && e.station === 'contact') goToContact();
+    else if (e.type === 'goto' && e.station === 'about') goToAbout();
     else if (e.type === 'goto' && stations[e.station]) void director.goTo(e.station);
     else if (e.type === 'classic') window.location.href = site.classicUrl;
     else if (e.type === 'credits') credits.open();
@@ -192,7 +216,12 @@ async function boot() {
     site,
     onEffect,
     onLine: (l) => mirror.line(l),
-    onUnknown: (raw) => devUnknown?.(raw) ?? false,
+    // A disk's file name typed at the prompt reads it without a walk to the desk.
+    onUnknown(raw) {
+      const disk = diskFor(raw, disks);
+      if (disk) readDisk(disk, true);
+      return !!disk || (devUnknown?.(raw) ?? false);
+    },
   });
   const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect, q.tier === 'high' ? 1536 : 1024);
   // The bulb hangs above the glass, so its true mirror image never reaches the chair. The glass reflects
@@ -202,6 +231,30 @@ async function boot() {
   crt.screen.material = crtMat;
   termCanvas.draw(terminal);
 
+  // ── the disks ──────────────────────────────────────────
+  const secret = disks.find((d) => d.game)?.text ?? '';
+  const game = createGameScreen({
+    canvas: termCanvas.canvas,
+    texture: termCanvas.texture,
+    surface: renderer.domElement,
+    secret,
+    onExit(g) {
+      drawn.version = -1; // the terminal takes its screen back
+      back.hide();
+      floppies.eject();
+      terminal.say([g.phase === 'won' ? `File recovered: ${secret}` : `Disk ejected. ${g.got} of ${g.goal} bytes recovered.`]);
+      screenInput.focus();
+    },
+  });
+  /** Has the terminal read a disk: type its file out, or run the game on it. */
+  function readDisk(disk: Disk, typed = false) {
+    if (disk.game) {
+      terminal.finishTyping();
+      game.open();
+      back.show('eject disk');
+    } else terminal.say([...(typed ? [] : [`A:\\>TYPE ${disk.file}`, '']), ...disk.text.split('\n')]);
+  }
+
   const screenGlow = new THREE.PointLight('#8cff5a', 0, 1.2, 2);
   screenGlow.position.copy(crt.screenInfo.center).addScaledVector(crt.screenInfo.normal, 0.25);
   scene.add(screenGlow);
@@ -210,7 +263,7 @@ async function boot() {
   const post = createComposer(renderer, scene, camera, q);
 
   // ── the shelf ──────────────────────────────────────────
-  const back = createBackButton($('#back'), () => (corner.open ? corner.back() : wall.view ? wall.back() : shelfInput.back()));
+  const back = createBackButton($('#back'), () => (game.running ? game.close() : floppies.open ? floppies.back() : corner.open ? corner.back() : wall.view ? wall.back() : shelfInput.back()));
   const fillRoom = (level: number, duration: number) => gsap.to(ambient, { intensity: level, duration, overwrite: true });
   function goToShelf() {
     // Only from the terminal: the screen-reader menu can ask from anywhere.
@@ -302,6 +355,12 @@ async function boot() {
     corner.enter();
   }
 
+  function goToAbout() {
+    if (director.state !== 'terminal') return;
+    fillRoom(AMBIENT.about, timings.flyToShelf);
+    floppies.enter();
+  }
+
   // ── camera director ────────────────────────────────────
   const screenInput = attachScreenInput({
     terminal,
@@ -309,7 +368,7 @@ async function boot() {
     canvas: renderer.domElement,
     camera,
     screen: crt.screen,
-    enabled: () => director.state === 'terminal',
+    enabled: () => director.state === 'terminal' && !game.running,
   });
   const director = createDirector({
     camera,
@@ -359,7 +418,8 @@ async function boot() {
   loop.add((dt, t) => {
     dust.update?.(dt, t);
     terminal.tick(dt * 1000);
-    if (terminal.version !== drawn.version || terminal.cursorOn !== drawn.cursor) {
+    if (game.running) game.frame(dt);
+    else if (terminal.version !== drawn.version || terminal.cursorOn !== drawn.cursor) {
       termCanvas.draw(terminal);
       drawn = { version: terminal.version, cursor: terminal.cursorOn };
     }
@@ -378,6 +438,7 @@ async function boot() {
     if (bookcase) registerShelf();
     wall.reframe();
     corner.reframe();
+    floppies.reframe();
     director.reframe();
     shelfScene.reframe();
   });
@@ -409,10 +470,10 @@ async function boot() {
 
   // Development only: the shipped site must not hand out the parsed bookcase model.
   if (import.meta.env.DEV) {
-    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts });
+    devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
-    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
+    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
   }
 }
 

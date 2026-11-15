@@ -1,8 +1,9 @@
 /**
- * The dev mode forms: one modal panel each for a certificate, a project and a contact line. Development only.
+ * The dev mode forms: one modal panel each for a certificate, a project, a contact line and a floppy disk. Development only.
  * Everything typed is put on the page as text or a field value, never as HTML. Images wait in the
  * browser until Save, then go up just before the entry itself; the dev server checks all of it again.
  */
+import type { Disk } from '../config/about';
 import type { Certificate } from '../config/certificates';
 import type { ContactEntry } from '../config/contact';
 import type { Project } from '../config/projects';
@@ -149,6 +150,7 @@ export function createDevForms(o: {
   certificates: Certificate[];
   projects: Project[];
   contacts: ContactEntry[];
+  disks: Disk[];
   onSessionLost: () => void;
 }): DevForms {
   const { api } = o;
@@ -327,5 +329,29 @@ export function createDevForms(o: {
     );
   }
 
-  return { cert, project, contact };
+  function disk(id?: string): void {
+    const original = o.disks.find((d) => d.id === id);
+    const f = { id: original?.id ?? '', title: original?.file ?? '', text: original?.text ?? '', game: !!original?.game };
+    const { id: idRow, title } = idField(f, !original, 'File name');
+    title.row.append(h('small', {}, 'On the label, in capitals: up to 8 characters, a dot, up to 3. Such as HOBBIES.TXT'));
+    const body = field('What the terminal types', f.text, (v) => (f.text = v), { long: true, hint: 'One line of the file on each line. On the game disk: the message the player wins back.' });
+    body.input.setAttribute('rows', '12');
+    const game = h('input', { type: 'checkbox', checked: f.game });
+    game.addEventListener('change', () => (f.game = game.checked));
+    panel(
+      original ? `Edit disk: ${original.id}` : 'Add disk',
+      [title.row, idRow.row, body.row, h('label', { className: 'dev-form__field' }, h('span', {}, 'Runs the game'), game)],
+      async () => {
+        if (!f.id.trim()) {
+          idRow.input.focus();
+          return problem('id is required');
+        }
+        return api.save('disk', original ? 'edit' : 'add', { id: f.id, file: f.title.trim().toUpperCase(), text: f.text.trimEnd(), ...(f.game ? { game: true } : {}) });
+      },
+      o.onSessionLost,
+      original && { id: original.id, run: () => api.remove('disk', original.id) },
+    );
+  }
+
+  return { cert, project, contact, disk };
 }

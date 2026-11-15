@@ -6,8 +6,8 @@ export interface DevApi {
   session(): Promise<boolean>;
   login(password: string): Promise<boolean>;
   logout(): Promise<void>;
-  save(kind: 'cert' | 'project' | 'contact', mode: 'add' | 'edit', item: unknown): Promise<{ ok: true } | ApiFailure>;
-  remove(kind: 'cert' | 'project' | 'contact', id: string): Promise<{ ok: true } | ApiFailure>;
+  save(kind: 'cert' | 'project' | 'contact' | 'disk', mode: 'add' | 'edit', item: unknown): Promise<{ ok: true } | ApiFailure>;
+  remove(kind: 'cert' | 'project' | 'contact' | 'disk', id: string): Promise<{ ok: true } | ApiFailure>;
   upload(kind: 'cert' | 'project', name: string, file: Blob): Promise<{ ok: true; path: string } | ApiFailure>;
 }
 

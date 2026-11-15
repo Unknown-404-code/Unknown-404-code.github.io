@@ -1,5 +1,6 @@
 /** Classic view: the same content as plain, semantic HTML. No three.js. */
 import './styles/classic.css';
+import { disks } from './config/about';
 import { certificates } from './config/certificates';
 import { contacts } from './config/contact';
 import { projectPlainText, projects } from './config/projects';
@@ -27,6 +28,12 @@ const projectsHtml = projects
 
 const contactHtml = `<ul>${contacts.map((c) => `<li>${esc(c.label)}: ${a(c.value, c.url)}</li>`).join('')}</ul>`;
 
+// The game's disk has nothing to read.
+const aboutHtml = disks
+  .filter((d) => !d.game)
+  .map((d) => `<article><h3>${esc(d.file)}</h3><pre>${esc(d.text)}</pre></article>`)
+  .join('');
+
 const certificatesHtml = `<ul>${certificates.map((c) => `<li>${a(c.title, c.url)}, ${esc(c.issuer)}, ${esc(c.date)}</li>`).join('')}</ul>`;
 
 document.title =`${site.name} — classic view`;
@@ -41,7 +48,7 @@ document.querySelector('#app')!.innerHTML = `
       .map(
         (m) => `<section id="${m.id}" aria-labelledby="h-${m.id}">
           <h2 id="h-${m.id}">${esc(m.label)}</h2>
-          ${m.id === 'projects' ? projectsHtml : m.id === 'certifications' ? certificatesHtml : m.id === 'contact' ? contactHtml : `<p>${esc(m.comingSoon)}</p>`}
+          ${m.id === 'projects' ? projectsHtml : m.id === 'certifications' ? certificatesHtml : m.id === 'contact' ? contactHtml : aboutHtml}
         </section>`,
       )
       .join('')}
