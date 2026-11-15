@@ -11,6 +11,7 @@ import { createBulb } from './world/bulb';
 import { createDust } from './world/dust';
 import { createEnvironment, ENV_INTENSITY } from './world/environment';
 import { loadCrt } from './world/crt';
+import { createDeskLamp } from './world/deskLamp';
 import { loadBookcase, PROJECT_SHELF, type Bookcase } from './world/bookcase';
 import { projects } from './config/projects';
 import { BOOK, computeReadingPose, shelfSlots } from './book/bookPose';
@@ -157,6 +158,9 @@ async function boot() {
     },
   });
   scene.add(floppies.object3D);
+  // After the disks: both listen to the pointer, and the lamp's cursor must be set last.
+  const lamp = createDeskLamp({ q, camera, canvas: renderer.domElement, manager: loader.manager, room, active: () => director.state === 'about' });
+  scene.add(lamp.object3D);
 
   // Losing the bookcase costs the projects room, not the site: the terminal says so and carries on.
   let bookcase: Bookcase | null = null;
@@ -167,7 +171,7 @@ async function boot() {
   } catch (err) {
     console.error(err);
   }
-  await Promise.all([corner.ready, floppies.ready]);
+  await Promise.all([corner.ready, floppies.ready, lamp.ready]);
   loader.progress(0.85);
 
   const books: BookMesh[] = bookcase ? timed(() => projects.map((project, i) => createBookMesh(project, i, q))) : [];
@@ -220,7 +224,10 @@ async function boot() {
     onUnknown(raw) {
       const disk = diskFor(raw, disks);
       if (disk) readDisk(disk, true);
-      return !!disk || (devUnknown?.(raw) ?? false);
+      // The lamp's switch for those who cannot click it.
+      const switched = /^(lamp|light)$/i.test(raw.trim()) && lamp.toggle();
+      if (switched) terminal.say([`The desk lamp is ${lamp.on ? 'on' : 'off'}.`]);
+      return !!disk || switched || (devUnknown?.(raw) ?? false);
     },
   });
   const termCanvas = createTerminalCanvas(Math.max(640, window.innerWidth * q.pixelRatio), crt.screenInfo.aspect, q.tier === 'high' ? 1536 : 1024);
@@ -473,7 +480,7 @@ async function boot() {
     devUnknown = await (await import('./dev/devMode')).initDevMode({ terminal, certificates, projects, contacts, disks });
     const { createLookdev } = await import('./dev/lookdev');
     const lookdev = createLookdev({ renderer, scene, camera, post, startupMs });
-    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
+    Object.assign(window, { __debug: { gsap, shelfFlow, reader, renderer, scene, camera, post, bulb, dust, crt, bookcase, books, corner, floppies, lamp, game, terminal, termCanvas, crtMat, director, compiledPrograms, lookdev } });
   }
 }
 

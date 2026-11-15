@@ -99,6 +99,14 @@ export const site: SiteContent = {
       sourceUrl: 'https://sketchfab.com/3d-models/floppy-disk-15444a8efd38476f9457acce300edf0c',
     },
     {
+      title: 'Vintage Desk Lamp',
+      author: 'Fendik',
+      authorUrl: 'https://sketchfab.com/fendik_morton',
+      license: 'CC BY 4.0',
+      licenseUrl: 'http://creativecommons.org/licenses/by/4.0/',
+      sourceUrl: 'https://sketchfab.com/3d-models/vintage-desk-lamp-b41d1b9a693c400ea8521d34c2f5a37e',
+    },
+    {
       title: 'Dusty Old Bookshelf',
       author: 'BSW2142',
       license: 'Custom License (no AI)',

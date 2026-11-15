@@ -1,0 +1,11 @@
+Model Information:
+* title:	Vintage Desk Lamp
+* source:	https://sketchfab.com/3d-models/vintage-desk-lamp-b41d1b9a693c400ea8521d34c2f5a37e
+* author:	Fendik (https://sketchfab.com/fendik_morton)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Vintage Desk Lamp" (https://sketchfab.com/3d-models/vintage-desk-lamp-b41d1b9a693c400ea8521d34c2f5a37e) by Fendik (https://sketchfab.com/fendik_morton) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

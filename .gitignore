@@ -7,5 +7,8 @@ assets-src/shelf/
 # 18 MB: download it from the link in its license.txt
 assets-src/phone/*
 !assets-src/phone/license.txt
+# 34 MB, the same way
+assets-src/lamp/*
+!assets-src/lamp/license.txt
 .env*.local
 .superpowers/
