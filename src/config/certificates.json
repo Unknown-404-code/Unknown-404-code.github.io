@@ -1,57 +1,51 @@
 [
   {
-    "id": "sample-1",
-    "title": "Sample Certificate One",
-    "issuer": "A made-up academy",
-    "date": "2026",
-    "url": "https://example.com/verify/1"
+    "id": "sgp2-first-place",
+    "title": "Best Senior Graduation Project, 1st Place",
+    "issuer": "UAEU College of Computing and AI",
+    "date": "Fall 2026",
+    "image": "/certificates/sgp2-first-place.jpg"
   },
   {
-    "id": "sample-2",
-    "title": "Sample Certificate Two",
-    "issuer": "A made-up institute",
-    "date": "2025",
-    "size": {
-      "width": 0.21,
-      "height": 0.297
-    }
+    "id": "deans-list-spring-2026",
+    "title": "Dean's List, Spring 2026",
+    "issuer": "UAEU College of Computing and AI",
+    "date": "Spring 2026",
+    "image": "/certificates/deans-list-spring-2026.jpg"
   },
   {
-    "id": "sample-3",
-    "title": "Sample Certificate Three",
-    "issuer": "A made-up school",
-    "date": "2025",
-    "size": {
-      "width": 0.279,
-      "height": 0.216
-    },
-    "url": "https://example.com/verify/3"
+    "id": "deans-list-fall-2025",
+    "title": "Dean's List, Fall 2025",
+    "issuer": "UAEU College of Information Technology",
+    "date": "Fall 2025",
+    "image": "/certificates/deans-list-fall-2025.jpg"
   },
   {
-    "id": "sample-4",
-    "title": "Sample Certificate Four",
-    "issuer": "A made-up course",
-    "date": "2024",
-    "size": {
-      "width": 0.2,
-      "height": 0.15
-    }
+    "id": "deans-list-spring-2025",
+    "title": "Dean's List, Spring 2025",
+    "issuer": "UAEU College of Information Technology",
+    "date": "Spring 2025",
+    "image": "/certificates/deans-list-spring-2025.jpg"
   },
   {
-    "id": "sample-5",
-    "title": "Sample Certificate Five",
-    "issuer": "A made-up academy",
-    "date": "2024",
-    "url": "https://example.com/verify/5"
+    "id": "iot-hackathon-third",
+    "title": "IoT Hackathon 2025, 3rd Place",
+    "issuer": "UAEU College of Information Technology",
+    "date": "February 2025",
+    "image": "/certificates/iot-hackathon-third.jpg"
   },
   {
-    "id": "sample-6",
-    "title": "Sample Certificate Six",
-    "issuer": "A made-up institute",
-    "date": "2023",
-    "size": {
-      "width": 0.21,
-      "height": 0.297
-    }
+    "id": "deans-list-fall-2024",
+    "title": "Dean's List, Fall 2024",
+    "issuer": "UAEU College of Information Technology",
+    "date": "Fall 2024",
+    "image": "/certificates/deans-list-fall-2024.jpg"
+  },
+  {
+    "id": "deans-list-spring-2024",
+    "title": "Dean's List, Spring 2024",
+    "issuer": "UAEU College of Information Technology",
+    "date": "Spring 2024",
+    "image": "/certificates/deans-list-spring-2024.jpg"
   }
 ]

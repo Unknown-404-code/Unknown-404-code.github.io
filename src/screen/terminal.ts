@@ -82,6 +82,8 @@ export class Terminal {
   private historyPos = -1;
   private browsing = false;
   private menuVisible = false;
+  /** How many lines the visitor has scrolled up from the newest output. */
+  private scrollBack = 0;
 
   constructor(o: TerminalOptions) {
     this.cols = o.cols;
@@ -120,8 +122,9 @@ export class Terminal {
 
   /** Rows the logo may use so the tagline, menu and prompt stay visible under it. */
   logoRowBudget(): number {
-    // menu hint + entries + prompt + blank lines + tagline must stay visible under the logo
-    return this.rows - (this.site.menu.length + 1) - 1 - 3 - wrap(this.site.tagline, this.cols).length;
+    // menu hint (wrapped) + entries + prompt + blank lines + tagline must stay visible under the logo
+    const hint = wrap(MENU_HINT, this.cols).length;
+    return this.rows - (this.site.menu.length + hint) - 1 - 3 - wrap(this.site.tagline, this.cols).length;
   }
 
   boot(): void {
@@ -355,6 +358,7 @@ export class Terminal {
     if (!cmd || !this.menuVisible) return; // nothing runs until the boot sequence has finished
     this.sound('select');
     if (this.busy) this.finishTyping(); // keep replies in order: flush the one still typing
+    this.scrollBack = 0;
     this.print(this.site.prompt + raw);
     const reply = (...lines: [string, LineKind?][]) =>
       this.enqueue(...lines.map(([t, k]) => this.line(t, k ?? 'text')), this.line(''));
@@ -446,19 +450,54 @@ export class Terminal {
     ];
   }
 
-  view(): TermLine[] {
+  private wrappedOutput(): TermLine[] {
     const wrapped: TermLine[] = [];
     const lines = this.partial
       ? [...this.out, { text: this.partial.line.text.slice(0, this.partial.shown), kind: this.partial.line.kind }]
       : this.out;
     for (const l of lines) for (const t of wrap(l.text, this.cols)) wrapped.push({ text: t, kind: l.kind });
+    return wrapped;
+  }
 
+  /** Output rows above the menu; when the output overflows, one of them becomes the scroll hint. */
+  private outputRoom(): number {
+    return Math.max(0, this.rows - this.menuLines().length - 1);
+  }
+
+  /** Furthest the output can scroll up (0 when it all fits). */
+  private maxScrollBack(wrapped = this.wrappedOutput()): number {
+    const room = this.outputRoom();
+    return room >= 2 && wrapped.length > room ? wrapped.length - (room - 1) : 0;
+  }
+
+  /** Scrolls the output: positive shows older lines, negative newer. */
+  scroll(lines: number): void {
+    if (!this.menuVisible) return;
+    const next = Math.min(Math.max(0, this.scrollBack + lines), this.maxScrollBack());
+    if (next === this.scrollBack) return;
+    this.scrollBack = next;
+    this.changed();
+  }
+
+  view(): TermLine[] {
+    const wrapped = this.wrappedOutput();
     if (!this.menuVisible) return wrapped.slice(-this.rows);
 
     const menu = this.menuLines();
     const prompt: TermLine = { text: this.site.prompt + this.input, kind: 'text' };
-    const room = Math.max(0, this.rows - menu.length - 1);
-    const recent = room > 0 ? wrapped.slice(-room) : [];
+    const room = this.outputRoom();
+    let recent = room > 0 ? wrapped.slice(-room) : [];
+    const max = this.maxScrollBack(wrapped);
+    // Hint only when a command's reply runs off the top, or once scrolled: boot lines above the logo don't count.
+    let lastCommand = wrapped.length - 1;
+    while (lastCommand >= 0 && !(wrapped[lastCommand].kind === 'text' && wrapped[lastCommand].text.startsWith(this.site.prompt)))
+      lastCommand--;
+    if (max > 0 && (this.scrollBack > 0 || (lastCommand >= 0 && lastCommand < wrapped.length - room))) {
+      const body = room - 1;
+      const end = wrapped.length - Math.min(this.scrollBack, max);
+      const hint = end - body > 0 ? '▲ more above: scroll or PgUp' : '▼ more below: scroll or PgDn';
+      recent = [{ text: hint.slice(0, this.cols), kind: 'dim' }, ...wrapped.slice(end - body, end)];
+    }
     return [...recent, ...menu, prompt].slice(-this.rows);
   }
 

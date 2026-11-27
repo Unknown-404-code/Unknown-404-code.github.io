@@ -2,17 +2,17 @@
   {
     "id": "whoami",
     "file": "WHOAMI.TXT",
-    "text": "NAME ....... Yazan Mohammed\nROLE ....... [YOUR ROLE, such as Software Developer]\nBASED IN ... [YOUR CITY]\n\n[Two or three sentences about you: what you build, what you care about, and what you are looking for.]\n\nI built this room, the terminal you are reading, and the disk you just put in the drive."
+    "text": "NAME ....... Yazan Mohammed\nROLE ....... Computer Science student, UAEU\nBASED IN ... Al Ain, UAE\nGPA ........ 3.91, Dean's List five semesters\n\nI like software that touches the real world:\nfirmware that runs pumps, apps that live on\nyour own machine, and sites used in class.\n\nI am looking for internships in embedded\nsoftware and research.\n\nI built this room, this terminal, and the\ndisk you just put in the drive."
   },
   {
     "id": "skills",
     "file": "SKILLS.DAT",
-    "text": "LANGUAGES\n  TypeScript   ████████░░\n  JavaScript   ████████░░\n  [LANGUAGE]   ██████░░░░\n\nGRAPHICS AND WEB\n  three.js     ███████░░░\n  HTML / CSS   ████████░░\n  [FRAMEWORK]  ██████░░░░\n\nTOOLS\n  Git, Vite, Vitest, [YOUR TOOLS]"
+    "text": "PROGRAMMING\n  C++, Python, Java, SQL, TypeScript\n\nWEB AND DATABASES\n  React, HTML, CSS, PostgreSQL, MySQL,\n  FastAPI, Supabase, three.js\n\nEMBEDDED AND CONNECTIVITY\n  ESP32-S3, Arduino, NVS, HTTP/JSON,\n  Wi-Fi, Bluetooth\n\nTOOLS\n  Git, GitHub, Power BI, Unity\n\nSPOKEN\n  Arabic (native), English (fluent)"
   },
   {
     "id": "timeline",
     "file": "TIMELINE.LOG",
-    "text": "[YEAR]  Wrote my first program.\n[YEAR]  [SCHOOL OR COURSE] started.\n[YEAR]  [FIRST REAL PROJECT OR JOB].\n[YEAR]  [A MILESTONE YOU ARE PROUD OF].\n2026    Built this room. Still adding to it.\n\nEND OF LOG"
+    "text": "2024  First of five Dean's List semesters.\n2025  IoT Hackathon, 3rd place.\n      Smart water bottle over Bluetooth.\n2025  IT Trainee at Bin Harmal Group: an\n      evaluation app and Power BI reports.\n2025  Unity 2D game with raycast enemies.\n2026  Started NeuroScent, a perfume machine.\n2026  Keyfetch, KeyNap and QR Attendance.\n2026  NeuroScent wins Best Senior Graduation\n      Project, 1st place.\n2026  Built this room. Still adding to it.\n2027  B.Sc. Computer Science, due December.\n\nEND OF LOG"
   },
   {
     "id": "recover",

@@ -35,7 +35,7 @@ export interface SiteContent {
 
 export const site: SiteContent = {
   name: 'Yazan Mohammed',
-  tagline: '[YOUR TAGLINE]',
+  tagline: 'Software that touches the real world.',
   prompt: 'C:\\>',
   menu: [
     { id: 'projects', label: 'projects', station: 'shelf', comingSoon: 'Walking over to the bookshelf...' },

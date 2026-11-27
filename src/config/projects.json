@@ -1,273 +1,377 @@
 [
   {
-    "id": "lantern",
-    "title": "Lantern",
-    "summary": "A sample project: a tiny tool that lights up the slow parts of a website.",
+    "id": "neuroscent",
+    "title": "NeuroScent",
+    "summary": "An AI perfume system: a web consultation picks a blend of eight accords, and an eight-pump ESP32-S3 machine dispenses it into one bottle. Best Senior Graduation Project, 1st place, Fall 2026.",
     "cover": {
-      "color": "#6b1f1f",
-      "thickness": 0.062
+      "color": "#4a1426",
+      "edges": "gilt"
     },
     "pages": [
       [
         {
-          "kind": "text",
-          "text": "This is placeholder text. Lantern is a made-up project, here to show how a page feels."
+          "kind": "image",
+          "src": "/projects/neuroscent-logo.jpg",
+          "alt": "The NeuroScent logo: a brain growing into leaves, on deep wine red"
         },
         {
-          "kind": "image",
-          "src": "/projects/sample-1.svg",
-          "alt": "Sample dashboard screenshot",
-          "caption": "the first working version"
+          "kind": "text",
+          "text": "People know the feeling they want from a perfume, not the words for it. NeuroScent asks simple questions and pours the answer."
+        },
+        {
+          "kind": "text",
+          "text": "Senior graduation project, UAEU, with four teammates. Advisor: Dr. Rafat Damseh."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "The problem: pages felt slow, and nobody could say which part."
+          "text": "The flow: questionnaire → AI picks 1 of 100 validated recipes → eight accord shares → pump run times → one bottle."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/neuroscent-front.jpg",
+          "alt": "The NeuroScent machine: eight peristaltic pumps on a red panel feeding one outlet, with an OLED and four buttons",
+          "caption": "eight pumps, one outlet"
         },
         {
           "kind": "text",
-          "text": "The idea: colour every part of the page by how long it took."
+          "text": "My part: the machine. Hardware, firmware, and the bridge from recipe to pump."
         }
       ],
       [
         {
           "kind": "image",
-          "src": "/projects/sample-2.svg",
-          "alt": "Sample results screenshot"
+          "src": "/projects/neuroscent-inside.jpg",
+          "alt": "Inside the machine: wiring, the controller board and the accord bottles with their tubes",
+          "caption": "inside: wiring and the accord stocks"
         },
         {
           "kind": "text",
-          "text": "Swap this for what you actually learned while building it."
+          "text": "ESP32-S3 → MOSFET drivers → eight 12 V peristaltic pumps, on a fused supply with a buck converter for the board."
+        },
+        {
+          "kind": "text",
+          "text": "Firmware in C++: calibration saved per pump, millis() timing, an OLED menu, and recipes sent as JSON over Wi-Fi."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "Built with whatever you built it with. Keep each scrap short."
+          "text": "Hardest bug: a driver board that barely woke at 3.3 V. At 5 V the pump ran, so the fault was the input, not the pump."
         },
         {
+          "kind": "text",
+          "text": "No recipe pours by itself. Every one waits for a press of SELECT on the machine."
+        },
+        {
+          "kind": "text",
+          "text": "Also served a setup and management site straight from the ESP32's flash."
+        }
+      ],
+      [
+        {
           "kind": "image",
-          "src": "/projects/sample-3.svg",
-          "alt": "Sample settings screenshot",
-          "caption": "settings, late at night"
+          "src": "/projects/neuroscent-award.jpg",
+          "alt": "The NeuroScent team on stage receiving the 1st place certificate for Senior Graduation Project, Fall 2026",
+          "caption": "1st place, Fall 2026"
+        },
+        {
+          "kind": "text",
+          "text": "4 of 4 software checks passed, and the prototype dispensed liquid at the live demo."
         }
       ]
     ],
     "links": [
       {
-        "label": "see it live",
-        "url": "https://example.com/lantern"
-      },
-      {
-        "label": "read the source",
-        "url": "https://example.com/lantern/source"
+        "label": "visit neuroscent.net",
+        "url": "https://neuroscent.net/"
       }
     ]
   },
   {
-    "id": "orchard",
-    "title": "Orchard",
-    "summary": "A sample project: a small app for tracking which trees need attention.",
+    "id": "keyfetch",
+    "title": "Keyfetch",
+    "summary": "A local-first password manager for macOS: logins one shortcut away, with no account and no cloud. The vault is one encrypted file on your own machine.",
     "cover": {
-      "color": "#1f4a33",
-      "height": 0.255,
-      "thickness": 0.052
-    },
-    "pages": [
-      [
-        {
-          "kind": "image",
-          "src": "/projects/sample-2.svg",
-          "alt": "Sample map screenshot",
-          "caption": "every tree, on one map"
-        },
-        {
-          "kind": "text",
-          "text": "Placeholder again. A book can hold as many pages as you need."
-        }
-      ],
-      [
-        {
-          "kind": "text",
-          "text": "Short scraps read better than long ones."
-        },
-        {
-          "kind": "text",
-          "text": "Three or four on a page is about right."
-        },
-        {
-          "kind": "text",
-          "text": "Two is fine too."
-        }
-      ],
-      [
-        {
-          "kind": "image",
-          "src": "/projects/sample-1.svg",
-          "alt": "Sample list screenshot"
-        },
-        {
-          "kind": "image",
-          "src": "/projects/sample-3.svg",
-          "alt": "Sample detail screenshot"
-        }
-      ]
-    ],
-    "links": [
-      {
-        "label": "see it live",
-        "url": "https://example.com/orchard"
-      }
-    ]
-  },
-  {
-    "id": "tidewatch",
-    "title": "Tidewatch",
-    "summary": "A sample project: a dashboard for tide and weather data.",
-    "cover": {
-      "color": "#1c2f52",
-      "thickness": 0.07
+      "color": "#1f2f4a"
     },
     "pages": [
       [
         {
           "kind": "text",
-          "text": "Sample text for a sample project. This book has no links, so its last page is a plain goodbye."
+          "text": "Keyfetch is a password manager that lives on my Mac, not in someone's cloud."
         },
         {
           "kind": "image",
-          "src": "/projects/sample-3.svg",
-          "alt": "Sample chart screenshot"
+          "src": "/projects/keyfetch-create-vault.png",
+          "alt": "Keyfetch setup screen asking for a master password, with \"Encrypted locally on this device\" below",
+          "caption": "Day one: pick a master password. That's the whole account."
+        },
+        {
+          "kind": "text",
+          "text": "Press ⌘⇧Space anywhere and a Spotlight-style search pops up."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "I wanted my passwords fast, but I didn't want an account or cloud sync to get them."
+        },
+        {
+          "kind": "text",
+          "text": "So the vault stays one encrypted file on my Mac, and copied passwords clear themselves after 30 seconds."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/keyfetch-overlay-suggestions.png",
+          "alt": "Keyfetch search overlay showing five saved logins, favorites starred, GitHub selected",
+          "caption": "favorites first, then what you used last"
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Electron, React 19, TypeScript and Tailwind, with every secret kept in the main process."
+        },
+        {
+          "kind": "text",
+          "text": "Argon2id turns the master password into a key; SQLCipher encrypts the database; each password gets its own AES-256-GCM layer."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/keyfetch-fuzzy-search.png",
+          "alt": "Overlay with the query \"gthb\" matching the GitHub login",
+          "caption": "Four letters is enough. Enter types the login for you."
+        },
+        {
+          "kind": "text",
+          "text": "Optional: 2FA codes pulled from my own mailbox over IMAP, read locally unless I turn AI on."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Changing the master password means re-encrypting the whole vault, so it has to survive a crash halfway through."
+        },
+        {
+          "kind": "text",
+          "text": "I now do it on a temp copy and roll forward at the next unlock."
+        },
+        {
+          "kind": "text",
+          "text": "Order matters in crypto setup: getting the SQLCipher pragmas in the right order was its own fix."
         }
       ],
       [
         {
           "kind": "image",
-          "src": "/projects/sample-1.svg",
-          "alt": "Sample overview screenshot",
-          "caption": "the overview"
+          "src": "/projects/keyfetch-dashboard.png",
+          "alt": "Keyfetch dashboard with seven test credentials, quick actions and recent activity",
+          "caption": "the main window, filled with fake test logins"
         },
         {
           "kind": "text",
-          "text": "What was hard about it? Say that here."
-        }
-      ],
-      [
-        {
-          "kind": "text",
-          "text": "What would you do differently now?"
+          "text": "294 automated tests, all passing, packaged as an (unsigned) macOS app."
         },
         {
-          "kind": "image",
-          "src": "/projects/sample-2.svg",
-          "alt": "Sample comparison screenshot"
-        }
-      ],
-      [
-        {
           "kind": "text",
-          "text": "The end of this sample."
-        }
-      ],
-      [
-        {
-          "kind": "text",
-          "text": "One more sample page, so this book runs a little longer than the others."
+          "text": "It imports from Bitwarden, 1Password, Chrome, Firefox, Apple Passwords, and even PDF tables."
         }
       ]
     ],
     "links": []
   },
   {
-    "id": "paper-trail",
-    "title": "Paper Trail",
-    "summary": "A sample project: a command line tool that keeps notes next to your code.",
+    "id": "keynap",
+    "title": "KeyNap",
+    "summary": "A tiny macOS menu-bar app that puts an Apple Silicon MacBook's built-in keyboard to sleep with one shortcut, so you can wipe it clean without typing garbage.",
     "cover": {
-      "color": "#5a3d1e",
-      "height": 0.262,
-      "thickness": 0.056
+      "color": "#1e1b4b"
     },
     "pages": [
       [
         {
           "kind": "text",
-          "text": "Placeholder. A command line tool could show a terminal screenshot here."
+          "text": "KeyNap puts my MacBook's keyboard to sleep so I can clean it."
+        },
+        {
+          "kind": "text",
+          "text": "⌃⌥⌘K naps the keyboard. Press it again and it wakes."
         },
         {
           "kind": "image",
-          "src": "/projects/sample-1.svg",
-          "alt": "Sample terminal screenshot"
+          "src": "/projects/keynap-result-stats.png",
+          "alt": "KeyNap app icon, a cream keycap with an amber moon, above the shortcut and its size stats",
+          "caption": "The whole app: one shortcut."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "Who is it for? One line is enough."
+          "text": "Every time I cleaned my keyboard, I typed \"jjjjkkkk;;;;\" into whatever was open."
+        },
+        {
+          "kind": "text",
+          "text": "Even with the keys blocked, a key press still lit up the screen."
         },
         {
           "kind": "image",
-          "src": "/projects/sample-2.svg",
-          "alt": "Sample notes screenshot",
-          "caption": "notes next to the code"
+          "src": "/projects/keynap-problem-gibberish.png",
+          "alt": "A cleaning cloth sweeps across keycaps while gibberish fills a text box",
+          "caption": "Cleaning = typing."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "Swift and AppKit only. No Xcode, no dependencies, just a build script."
+        },
+        {
+          "kind": "text",
+          "text": "A small root helper reads the keyboard through IOKit and takes it over during a nap, so shortcuts work even on the lock screen."
+        },
+        {
+          "kind": "text",
+          "text": "The menu-bar app talks to the helper over a Unix socket and dims the screen to zero for a nap with the screen off."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/keynap-settings-window.png",
+          "alt": "KeyNap Settings window with two shortcut fields and an \"Also disable trackpad\" checkbox",
+          "caption": "Two shortcuts, trackpad optional."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "The helper must never block the power button. I let it open only the keyboard and trackpad, nothing else."
+        },
+        {
+          "kind": "text",
+          "text": "It had to fail open: if it crashes, the keyboard comes back, and a nap ends itself after 30 idle minutes."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/keynap-lock-screen-dark.png",
+          "alt": "A black lock screen with keys being pressed and helper log lines: nap, seize, system woke, re-seizing",
+          "caption": "It holds through sleep and the lock screen."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "About 310 KB on disk, 3.8 MB of helper memory and 0% idle CPU, measured on a MacBook Air M2."
+        },
+        {
+          "kind": "text",
+          "text": "It ships as a ~160 KB disk image I can hand to friends."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/keynap-menu-napping.png",
+          "alt": "Menu bar with the KeyNap moon icon open, showing Wake keyboard, Settings, Launch at login, Quit",
+          "caption": "Mash away. Nothing types."
         }
       ]
     ],
-    "links": [
-      {
-        "label": "read the source",
-        "url": "https://example.com/paper-trail"
-      }
-    ]
+    "links": []
   },
   {
-    "id": "waypoint",
-    "title": "Waypoint",
-    "summary": "A sample project: a planner for long walks.",
+    "id": "qr-attendance",
+    "title": "QR Attendance",
+    "summary": "Classroom attendance that is hard to fake: a QR code that changes every 3 seconds, a random hand sign next to the face, and a face match. A computer vision course project, live on the web.",
     "cover": {
-      "color": "#2e2a2a",
-      "height": 0.25,
-      "thickness": 0.06
+      "color": "#1f3d2e"
     },
     "pages": [
       [
         {
           "kind": "image",
-          "src": "/projects/sample-3.svg",
-          "alt": "Sample route screenshot",
-          "caption": "a planned route"
+          "src": "/projects/qr-attendance-login.jpg",
+          "alt": "The sign-in page: a green chalkboard reading \"Take attendance in under a minute\" beside the sign-in form",
+          "caption": "take attendance in under a minute"
         },
         {
           "kind": "text",
-          "text": "More placeholder text, tilted on purpose."
+          "text": "Scan the code on the board, type your ID, show a hand sign next to your face. That is the whole check-in."
+        },
+        {
+          "kind": "text",
+          "text": "CSBP441 Computer Vision, Fall 2026, built with Abdulwahhab Ali."
         }
       ],
       [
         {
           "kind": "text",
-          "text": "Replace this with a real story: what you made, and why."
+          "text": "Plain QR attendance is easy to cheat: a friend sends a photo of the code, or scans it for you."
         },
         {
           "kind": "text",
-          "text": "Then add the screenshots that prove it."
+          "text": "So the code expires in seconds, and the phone asks for a random hand sign next to your face."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/qr-attendance-board.jpg",
+          "alt": "The projector board: a large QR code, three steps to check in, and \"10 of 14 checked in\"",
+          "caption": "the board, with a live count"
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "My part: the web app. Rotating tokens, the gesture challenge, face enrollment and Excel reports."
+        },
+        {
+          "kind": "image",
+          "src": "/projects/qr-attendance-phone.jpg",
+          "alt": "The student phone page asking for a student ID, step 1 of 3",
+          "caption": "what students see after scanning"
+        },
+        {
+          "kind": "text",
+          "text": "Face check: SCRFD finds the face, ArcFace compares it with the enrolled one. FastAPI on the server."
+        }
+      ],
+      [
+        {
+          "kind": "text",
+          "text": "The research question: does cropping around the face help a gesture model find the hand?"
+        },
+        {
+          "kind": "text",
+          "text": "The crop we planned first, 3× the face, cut hands off and lost 11 points. We reported it anyway."
+        },
+        {
+          "kind": "text",
+          "text": "Widened to 6× the face: 72.9% → 85.6% overall, and far-away shots 63.6% → 94.0%."
         }
       ],
       [
         {
           "kind": "image",
-          "src": "/projects/sample-2.svg",
-          "alt": "Sample elevation screenshot"
+          "src": "/projects/qr-attendance-class.jpg",
+          "alt": "The teacher view of a running class: 10 of 14 students here, with buttons to show the QR code or end the class",
+          "caption": "the teacher view, during class"
         },
         {
           "kind": "text",
-          "text": "The last sample page."
+          "text": "Face threshold calibrated on LFW: 98.9% accuracy."
+        },
+        {
+          "kind": "text",
+          "text": "Live on Render with a Supabase database. Each teacher gets an account and sees only their own courses."
         }
       ]
     ],
     "links": [
       {
-        "label": "see it live",
-        "url": "https://example.com/waypoint"
+        "label": "try it live",
+        "url": "https://qr-attendance-pq6o.onrender.com/"
+      },
+      {
+        "label": "read the source",
+        "url": "https://github.com/Unknown-404-code/qr-attendance"
       }
     ]
   }

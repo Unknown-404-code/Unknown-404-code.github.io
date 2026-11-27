@@ -61,6 +61,47 @@ describe('Terminal', () => {
     }
   });
 
+  it('scrolls back to output that no longer fits, and a new command returns to the bottom', () => {
+    const { t } = booted();
+    t.run('clear');
+    t.run('date');
+    t.say(Array.from({ length: 40 }, (_, i) => `line ${i}`));
+    t.finishTyping();
+    expect(texts(t)[0]).toContain('more above');
+    expect(texts(t)).not.toContain('line 0');
+    t.scroll(1000); // clamps at the top
+    expect(texts(t)).toContain('line 0');
+    expect(texts(t)[0]).toContain('more below');
+    expect(t.view().length).toBeLessThanOrEqual(22);
+    t.scroll(-1000);
+    expect(texts(t)).toContain('line 39');
+    t.scroll(1000);
+    t.run('date');
+    t.finishTyping();
+    expect(texts(t).some((l) => l.startsWith('Current date'))).toBe(true);
+  });
+
+  it('keeps the whole logo and the tagline on the home screen, even when narrow', () => {
+    for (const [c, r] of [[64, 22], [40, 18], [34, 20]]) {
+      const { t } = booted(c, r);
+      const v = t.view();
+      const logoRows = v.filter((l) => l.kind === 'logo').length;
+      const all = (t as unknown as { out: { kind: string }[] }).out.filter((l) => l.kind === 'logo').length;
+      expect(logoRows).toBe(all);
+      expect(v.some((l) => l.text.includes('Builds things'))).toBe(true);
+      expect(v.some((l) => l.text.includes('more above'))).toBe(false); // boot lines alone never show the hint
+    }
+  });
+
+  it('does not scroll or show a hint when the output fits', () => {
+    const { t } = booted();
+    t.run('clear');
+    const before = texts(t);
+    t.scroll(5);
+    expect(texts(t)).toEqual(before);
+    expect(before.some((l) => l.includes('more above'))).toBe(false);
+  });
+
   it('tick releases boot output over time', () => {
     const { t } = make();
     t.boot();

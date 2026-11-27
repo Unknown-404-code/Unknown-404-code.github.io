@@ -23,6 +23,11 @@ export interface ScreenInput {
  * Keyboard through a hidden <input> (so phones get their keyboard and IME), pointer through a
  * raycast onto the glass mapped to a terminal row.
  */
+/** Lines one PageUp/PageDown moves the output. */
+const PAGE = 8;
+/** Finger travel, in CSS pixels, that scrolls the output one line. */
+const DRAG_PX_PER_LINE = 18;
+
 export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
   const { terminal, canvas, camera, screen } = o;
 
@@ -56,6 +61,12 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
         break;
       case 'ArrowDown':
         terminal.arrow(1);
+        break;
+      case 'PageUp':
+        terminal.scroll(PAGE);
+        break;
+      case 'PageDown':
+        terminal.scroll(-PAGE);
         break;
       default:
         return; // printable keys and Backspace arrive through the input event
@@ -99,8 +110,18 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
     return cell.row < terminal.view().length ? cell.row : null;
   }
 
+  let dragY: number | null = null;
   const onMove = (e: PointerEvent) => {
-    if (!o.enabled() || e.pointerType === 'touch') return;
+    if (!o.enabled()) return;
+    if (e.pointerType === 'touch') {
+      if (dragY === null) return;
+      const lines = Math.trunc((e.clientY - dragY) / DRAG_PX_PER_LINE);
+      if (lines) {
+        terminal.scroll(lines); // finger down = older text, like scrolling a page
+        dragY += lines * DRAG_PX_PER_LINE;
+      }
+      return;
+    }
     const row = rowAt(e);
     const item = row === null ? null : terminal.menuAtRow(row);
     if (item !== null) terminal.selectMenu(item);
@@ -110,8 +131,16 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
   let downAt: { x: number; y: number } | null = null;
   const onDown = (e: PointerEvent) => {
     downAt = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'touch' && rowAt(e) !== null) dragY = e.clientY;
+  };
+  const onWheel = (e: WheelEvent) => {
+    if (!o.enabled()) return;
+    e.preventDefault();
+    const lines = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY : e.deltaY / 40;
+    terminal.scroll(-Math.sign(lines) * Math.max(1, Math.round(Math.abs(lines))));
   };
   const onUp = (e: PointerEvent) => {
+    dragY = null;
     if (!o.enabled() || !downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 10) return;
     downAt = null;
     const row = rowAt(e);
@@ -135,6 +164,7 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
 
   return {
     focus() {
@@ -147,6 +177,7 @@ export function attachScreenInput(o: ScreenInputOptions): ScreenInput {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('wheel', onWheel);
     },
   };
 }
